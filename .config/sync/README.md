@@ -583,11 +583,15 @@ captures local on/off changes into that Mac's override instead of changing
 every Mac's defaults. `codex-technical.py apply` also mirrors the effective MCP
 servers into Claude Code's user scope (see **Claude Code setup**).
 
-MCP servers: Context7 is shared and on for all Macs. Playwright is configured
-per Mac under `machines`: on for Pro and Studio, running pinned
-`@playwright/mcp@0.0.86` through `/opt/homebrew/bin/npx` with Helium as the
-browser, and off on Air. Other shared remote endpoints are defined but off.
-Retired servers (QGIS, SolidCraft, Peekaboo, Exa and others) are listed in
+MCP servers: Context7 is shared and on for all Macs. Other shared remote
+endpoints are defined but off. Browser automation uses the `playwright-cli`
+formula and its bundled skill instead of the Playwright MCP (fewer tokens: page
+snapshots go to `.playwright-cli/`, which the global gitignore excludes).
+`~/.codex/skills/playwright-cli` is a tracked symlink into the formula, so the
+skill always matches the installed version; `PLAYWRIGHT_MCP_EXECUTABLE_PATH`
+(Claude settings `env` and fish) points it at Helium. Language-server plugins
+are enabled per project at local scope; their programs (`pyright`) are shared
+formulae. Retired servers (Playwright, QGIS, SolidCraft, Peekaboo, Exa and others) are listed in
 `remove_mcp_servers`, so `apply` drops them from both tools. App-specific
 servers are never installed on other Macs by a toggle; missing executables are
 disabled.

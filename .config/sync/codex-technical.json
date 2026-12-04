@@ -8,34 +8,12 @@
   "machines": {
     "air": {
       "apps": {},
-      "mcp_servers": {
-        "playwright": {
-          "args": [
-            "-y",
-            "@playwright/mcp@0.0.86",
-            "--executable-path",
-            "/Applications/Helium.app/Contents/MacOS/Helium"
-          ],
-          "command": "/opt/homebrew/bin/npx",
-          "enabled": false
-        }
-      },
+      "mcp_servers": {},
       "plugins": {}
     },
     "pro": {
       "apps": {},
-      "mcp_servers": {
-        "playwright": {
-          "args": [
-            "-y",
-            "@playwright/mcp@0.0.86",
-            "--executable-path",
-            "/Applications/Helium.app/Contents/MacOS/Helium"
-          ],
-          "command": "/opt/homebrew/bin/npx",
-          "enabled": true
-        }
-      },
+      "mcp_servers": {},
       "plugins": {}
     },
     "studio": {
@@ -43,16 +21,6 @@
       "mcp_servers": {
         "docling": {
           "enabled": false
-        },
-        "playwright": {
-          "args": [
-            "-y",
-            "@playwright/mcp@0.0.86",
-            "--executable-path",
-            "/Applications/Helium.app/Contents/MacOS/Helium"
-          ],
-          "command": "/opt/homebrew/bin/npx",
-          "enabled": true
         }
       },
       "plugins": {}
@@ -141,7 +109,8 @@
     "studio-desktop",
     "peekaboo",
     "qgis",
-    "solidcraft"
+    "solidcraft",
+    "playwright"
   ],
   "settings": {
     "model_reasoning_effort": "high"

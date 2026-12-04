@@ -26,7 +26,7 @@ explicit; an ordinary task gets acceptance checks without an automatic Goal.
 | Pro engineering | ParaView, Blender, `openfoam2306`; setup/debugging in the detailed manual. |
 | Math PDFs | `tectonic --keep-logs document.tex`; `pandoc document.md --pdf-engine=tectonic -o document.pdf`. First use downloads support files; `--only-cached` checks offline Tectonic compilation. |
 | Desktop/web | Karabiner, Hammerspoon, Raycast, Wispr Flow, Helium web apps. Sign-ins and privacy permissions stay local. |
-| Agent tools | MCPs: Context7 everywhere; Playwright (pinned, drives Helium) on Pro and Studio only. Notion, Firecrawl and other connectors come from the Claude account: toggle them per session in the message box's **+ → Connectors**. Change a Mac's MCPs with `codex-technical.py set-mcp NAME on|off`. |
+| Agent tools | MCPs: Context7 everywhere. Browser automation: the `playwright-cli` skill and tool, driving Helium. Language servers: enabled per project (`pyright-lsp` for Python). Notion, Firecrawl and other connectors come from the Claude account: toggle them per session in the message box's **+ → Connectors**. Change a Mac's MCPs with `codex-technical.py set-mcp NAME on|off`. |
 
 ## Keep work running
 

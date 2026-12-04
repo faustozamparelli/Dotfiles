@@ -36,3 +36,5 @@ tesseract
 
 # On-demand LaTeX engine (no full TeX Live installation)
 tectonic
+playwright-cli
+pyright

@@ -4,5 +4,5 @@
 net.imput.helium        public.html                         all
 com.apple.TextEdit      public.plain-text                    all
 com.apple.Preview       com.adobe.pdf                        all
-net.imput.helium        net.daringfireball.markdown          all
+com.microsoft.VSCode    net.daringfireball.markdown          all
 com.apple.iCal          com.apple.ical.backup-package        all

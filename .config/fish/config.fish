@@ -22,6 +22,8 @@ alias bare "/opt/homebrew/bin/git --git-dir=$HOME/.config/git/dotfiles --work-tr
 set -gx THEME dark
 set -gx EDITOR /usr/bin/nano
 set -gx VISUAL /usr/bin/nano
+# playwright-cli drives Helium instead of downloading its own browser.
+set -gx PLAYWRIGHT_MCP_EXECUTABLE_PATH /Applications/Helium.app/Contents/MacOS/Helium
 set fish_greeting ""
 
 # Interactive navigation and completions.

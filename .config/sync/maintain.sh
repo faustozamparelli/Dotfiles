@@ -28,6 +28,7 @@ MAC_SYNC_DEFER_WEB_APP_REPORT=1 "$HOME/.local/bin/mac-sync" --no-pull
   .codex/skills/diagnosing-bugs \
   .codex/skills/benchmark-checklist \
   .codex/skills/hillclimb \
+  .codex/skills/playwright-cli \
   .claude/CLAUDE.md \
   .claude/settings.json \
   .claude/agents \

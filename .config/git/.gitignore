@@ -54,3 +54,8 @@ Thumbs.db
 # Python bytecode and generated caches
 __pycache__/
 *.pyc
+
+# Playwright CLI snapshots and screenshots #
+.playwright-cli/
+
+**/.claude/settings.local.json
