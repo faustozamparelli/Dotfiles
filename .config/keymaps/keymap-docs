@@ -29,7 +29,7 @@ awk -F '\t' '
     for (key in keys) {
       split(key, parts, SUBSEP)
       shifted = parts[2]
-      if (shifted ~ /^Cmd-Shift-/ && shifted != "Cmd-Shift-u") {
+      if (shifted ~ /^Cmd-Shift-/) {
         base = shifted; sub(/^Cmd-Shift-/, "Cmd-", base)
         if (!keys[parts[1] SUBSEP base]) { printf "shifted key has no base action: %s\n", shifted > "/dev/stderr"; bad = 1 }
       }
@@ -48,7 +48,6 @@ while IFS=$'\t' read -r id layer _category _key _action _description; do
     Hammerspoon) config="$HOME/.hammerspoon/init.lua" ;;
     Ghostty) config="$HOME/.config/ghostty/config" ;;
     Fish) config="$HOME/.config/fish/config.fish" ;;
-    Herdr) config="$HOME/.config/herdr/config.toml" ;;
     Karabiner) config="$HOME/.config/karabiner/karabiner.json" ;;
     "VS Code") config="$HOME/Library/Application Support/Code/User/keybindings.json" ;;
     *) printf 'unknown layer for %s: %s\n' "$id" "$layer" >&2; exit 1 ;;
@@ -63,13 +62,6 @@ while IFS=$'\t' read -r id layer _category _key _action _description; do
   elif [[ ! -f "$config" ]] || ! grep -Fq "$marker" "$config"; then
     printf 'binding missing from %s: %s\n' "$config" "$id" >&2
     exit 1
-  fi
-
-  if [[ "$layer" == "Herdr" && ("$_category" == "Command" || "$_category" == "Alt" || "$_category" == "Control") ]]; then
-    if ! grep -Fq "km:$id" "$HOME/.config/ghostty/config" && [[ "$_category" != "Ctrl-Space" ]]; then
-      printf 'modified-key translation missing from Ghostty: %s\n' "$id" >&2
-      exit 1
-    fi
   fi
 done < "$registry"
 

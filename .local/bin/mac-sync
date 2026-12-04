@@ -677,6 +677,10 @@ retire_manifest() {
     esac
 
     if [[ "$source" == "formula" ]]; then
+      # Running Herdr sessions stay alive until the server is stopped manually.
+      if [[ "$identifier" == herdr ]] && pgrep -qx herdr; then
+        continue
+      fi
       if formula_installed "$identifier"; then
         retired_formulae+=("$identifier")
       fi
@@ -830,6 +834,16 @@ retire_manifest() {
     if ! formula_installed lis &&
        [[ -f "$(brew --repository)/Library/Taps/faustozamparelli/homebrew-local/Formula/lis.rb" ]]; then
       brew untap faustozamparelli/local || failed=1
+    fi
+  fi
+  if grep -Fq $'formula\therdr\t' "$retired"; then
+    if pgrep -qx herdr; then
+      log "Herdr is retired but still running. When its sessions are no longer needed, run 'herdr server stop', then mac-sync."
+    else
+      launchctl bootout "gui/$UID/sh.brew.herdr" 2>/dev/null || true
+      launchctl bootout "user/$UID/sh.brew.herdr" 2>/dev/null || true
+      rm -rf -- "$HOME/Library/LaunchAgents/sh.brew.herdr.plist" "$HOME/.config/herdr" \
+        "$HOME/Library/Logs/herdr-startup.log" || failed=1
     fi
   fi
   if grep -Fq $'formula\topen-mpi\t' "$retired" &&
@@ -1089,9 +1103,6 @@ python3 "$HOME/.config/sync/install-vscode-local.py" || failed=1
 bash "$setup/default-apps.sh" || failed=1
 python3 "$setup/vscode-amsc.py" || failed=1
 
-# Retire the former generated file opener.
-python3 "$setup/remove-open-in-herdr.py" || failed=1
-
 
 # ---------------------------------------------------------------------------
 # Keymap documentation
@@ -1106,10 +1117,6 @@ fi
 # ---------------------------------------------------------------------------
 # Finish
 # ---------------------------------------------------------------------------
-
-if [[ -f "$setup/herdr-service.py" ]]; then
-  /usr/bin/python3 "$setup/herdr-service.py" || failed=1
-fi
 
 next_stage "Finished"
 if $timing; then

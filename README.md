@@ -19,7 +19,7 @@ explicit; an ordinary task gets acceptance checks without an automatic Goal.
 | Work | Tools and conventions |
 | --- | --- |
 | Coding agents | **Claude Code desktop app** (Code tab) with the shared rules (`~/.codex/AGENTS.md`) and skills (`~/.codex/skills`); select the project there. The Codex CLI remains installed. T3 Code was retired again on 2026-11-28. |
-| Reading and terminals | **VS Code** as a light reader (`code .`; Markdown and PDFs open rendered, Finder opens `.md` there); **Ghostty → Herdr → fish**. Detaching preserves server processes; reboot does not. Terminal editor: `nano`. |
+| Reading and terminals | **VS Code** as a light reader (`code .`; Markdown and PDFs open rendered, Finder opens `.md` there); **Ghostty → fish**, with Ghostty's native tabs and splits (Herdr was retired on 2026-12-04). Terminal editor: `nano`. |
 | Search and Git | `rg`, `fd`, `bat`, `eza`, `fzf`, `z`/`zi` (zoxide), `git`, `gh`. |
 | Python/notebooks | `uv sync`, `uv run …`, Ruff/Pyright; JupyterLab with the project's `.venv` kernel (VS Code only displays notebooks). Jupytext pairing is opt-in; dependencies stay per-project. |
 | Course C/C++ | OrbStack's Linux `amsc` container; projects under `~/shared-folder`; `amsc` opens a shell in it. |
@@ -173,10 +173,9 @@ stay local. No extension watcher or new maintenance timer is installed.
 | Super-M | Toggle current/last app on the same display between split and maximized; Super-Shift-M swaps sides; Super-minus/plus moves the boundary |
 | Ctrl-Option-H/L | Send the focused window to the previous/next display, including Sidecar; wraps around |
 | Ctrl-Option-B | Toggle optional physical-monitor DDC brightness keys; off by default, excludes Sidecar |
-| Ctrl-h/l | Previous/next Herdr workspace |
-| Cmd-h/l; Cmd-t/w | Previous/next Herdr tab; new tab / close pane |
-| Cmd-b/n; Alt-h/j/k/l | Split right/down; focus panes (add Shift to resize) |
-| Cmd-g; Ctrl-Space ? | Herdr Codex tab; searchable Herdr keymap |
+| Cmd-h/l; Cmd-Shift-h/l | Previous/next Ghostty tab; move the tab left/right |
+| Cmd-t/w; Cmd-q | New tab / close split or tab; quit Ghostty |
+| Cmd-b/n; Alt-h/j/k/l | Split right/down; focus splits (add Shift to resize) |
 | Tab / Shift-Tab / Ctrl-r | Fish fuzzy completion / native completion / history search |
 
 Screens are ordered left to right in macOS Display Settings (top to bottom when
@@ -198,7 +197,7 @@ Fish also keeps `l`/`ls`, `py`, `cl`, `sv` (activate `.venv`) and `keymap-docs`.
 ## Where to look
 
 - Apps, CLI tools, per-Mac extras/skip lists: `~/.config/mac-setup/{apps.tsv,packages.txt,machines/}`; removals: `retired-apps.tsv`.
-- Fish, terminal, windows, keys: `~/.config/{fish,ghostty,herdr,karabiner,keymaps}/`, `~/.hammerspoon/init.lua`.
+- Fish, terminal, windows, keys: `~/.config/{fish,ghostty,karabiner,keymaps}/`, `~/.hammerspoon/init.lua`.
 - VS Code: `~/Library/Application Support/Code/User/`; extension lists: `~/.config/sync/vscode-{extensions,disabled-extensions}.txt`.
 - Shared preferences, web apps, agent tool choices: `~/.config/sync/{app-preferences,helium-apps,codex-technical}.json` and matching Python helpers. Use `codex-technical.py set-mcp` / `set-plugin` for local toggles; credentials remain local.
 - Full procedures, limitations and evidence: `~/.config/sync/README.md`, `~/.codex/AGENTS.md`. Select relevant checks from `~/.config/mac-setup/justfile` (`just --justfile ~/.config/mac-setup/justfile check` runs the suite).
@@ -221,7 +220,7 @@ git --git-dir="$HOME/.config/git/dotfiles" --work-tree="$HOME" checkout
 ```
 
 If checkout conflicts, move only the listed stock files aside and retry.
-Finish the detailed manual's **New Mac** steps (Herdr service, fish login shell,
+Finish the detailed manual's **New Mac** steps (fish login shell,
 sign-ins and privacy permissions). Keep this guide short; add mechanics and
 validation evidence to the existing detailed manual.
 

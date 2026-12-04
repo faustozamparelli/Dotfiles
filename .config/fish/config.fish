@@ -29,7 +29,7 @@ if status is-interactive; and type -q zoxide
     zoxide init fish | source
 end
 
-# Load Carapace completions in Ghostty, Herdr, and other interactive Fish shells.
+# Load Carapace completions in Ghostty, VS Code, and other interactive Fish shells.
 if status is-interactive; and type -q carapace
     carapace _carapace fish | source
 end
@@ -81,12 +81,6 @@ function gcp --description "Commit all changes and push (subject + optional desc
         git commit -m "$subject" -m "$description"
     end
     git push
-end
-
-# Ghostty starts in the persistent Herdr workspace. Shells created inside Herdr
-# inherit HERDR_ENV and therefore do not recurse.
-if status is-interactive; and test "$TERM_PROGRAM" = ghostty; and not set -q HERDR_ENV; and not set -q FAUSTO_NO_HERDR
-    exec herdr
 end
 
 function bcp --description "Bare add -u, commit, and push (subject + optional description)"

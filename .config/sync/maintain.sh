@@ -35,7 +35,6 @@ MAC_SYNC_DEFER_WEB_APP_REPORT=1 "$HOME/.local/bin/mac-sync" --no-pull
   .config/ghostty \
   .hammerspoon/init.lua \
   .config/git/.gitignore \
-  .config/herdr \
   .config/karabiner/karabiner.json \
   .config/keymaps \
   .config/qalculate/qalc.cfg \

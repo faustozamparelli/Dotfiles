@@ -10,7 +10,6 @@ shell-integration-features = no-cursor
 font-size = 15
 font-family = "SF Mono"
 font-feature = "-calt"
-title = " "
 
 clipboard-read = allow
 clipboard-paste-protection = false
@@ -28,62 +27,41 @@ quick-terminal-screen = macos-menu-bar
 # Codex uses Ctrl+J (LF) for a newline in the prompt.
 keybind = shift+enter=text:\x0a
 
-# Encode modified keys with the Kitty keyboard protocol so Herdr receives the
-# physical shortcut, including Command keys that macOS would otherwise consume.
-# km:herdr.workspace.previous
-keybind = ctrl+h=text:\x1b[104;5u
-# km:herdr.workspace.next
-keybind = ctrl+l=text:\x1b[108;5u
-
-# km:herdr.pane.left
-keybind = alt+h=text:\x1b[104;3u
-# km:herdr.pane.down
-keybind = alt+j=text:\x1b[106;3u
-# km:herdr.pane.up
-keybind = alt+k=text:\x1b[107;3u
-# km:herdr.pane.right
-keybind = alt+l=text:\x1b[108;3u
-# km:herdr.pane.resize-left
-keybind = alt+shift+h=text:\x1b[104;4u
-# km:herdr.pane.resize-down
-keybind = alt+shift+j=text:\x1b[106;4u
-# km:herdr.pane.resize-up
-keybind = alt+shift+k=text:\x1b[107;4u
-# km:herdr.pane.resize-right
-keybind = alt+shift+l=text:\x1b[108;4u
-
-# Herdr owns workspaces, tabs, and panes. Ghostty translates Command shortcuts.
-# km:herdr.tab.rename
-keybind = cmd+r=text:\x1b[114;9u
+# Ghostty owns tabs and splits natively; there is no multiplexer inside it.
 # km:ghostty.escape
-keybind = cmd+a=text:\x1b[27;1u
-# km:herdr.tab.previous
-keybind = cmd+h=text:\x1b[104;9u
-# km:herdr.tab.next
-keybind = cmd+l=text:\x1b[108;9u
-# km:herdr.tab.move-left
-keybind = cmd+shift+h=text:\x1b[104;10u
-# km:herdr.tab.move-right
-keybind = cmd+shift+l=text:\x1b[108;10u
-# km:herdr.pane.split-right
-keybind = cmd+b=text:\x1b[98;9u
-# km:herdr.pane.split-down
-keybind = cmd+n=text:\x1b[110;9u
-# km:herdr.agent.toggle
-keybind = cmd+g=text:\x1b[103;9u
-# km:herdr.pane.close
-keybind = cmd+w=text:\x1b[119;9u
-# km:herdr.tab.new
-keybind = cmd+t=text:\x1b[116;9u
-# km:herdr.copy-mode.enter
-keybind = cmd+shift+u=text:\x1b[117;10u
+keybind = cmd+a=text:\x1b
+# km:ghostty.tab.previous
+keybind = cmd+h=previous_tab
+# km:ghostty.tab.next
+keybind = cmd+l=next_tab
+# km:ghostty.tab.move-left
+keybind = cmd+shift+h=move_tab:-1
+# km:ghostty.tab.move-right
+keybind = cmd+shift+l=move_tab:1
+# km:ghostty.tab.new
+keybind = cmd+t=new_tab
+# km:ghostty.split.close
+keybind = cmd+w=close_surface
+# km:ghostty.split.new-right
+keybind = cmd+b=new_split:right
+# km:ghostty.split.new-down
+keybind = cmd+n=new_split:down
 
-# Disable Ghostty workspace defaults that would compete with Herdr.
-keybind = cmd+d=unbind
-keybind = cmd+shift+d=unbind
-keybind = cmd+[=unbind
-keybind = cmd+]=unbind
-keybind = ctrl+tab=unbind
-keybind = ctrl+shift+tab=unbind
+# km:ghostty.split.focus-left
+keybind = alt+h=goto_split:left
+# km:ghostty.split.focus-down
+keybind = alt+j=goto_split:down
+# km:ghostty.split.focus-up
+keybind = alt+k=goto_split:up
+# km:ghostty.split.focus-right
+keybind = alt+l=goto_split:right
+# km:ghostty.split.resize-left
+keybind = alt+shift+h=resize_split:left,20
+# km:ghostty.split.resize-down
+keybind = alt+shift+j=resize_split:down,20
+# km:ghostty.split.resize-up
+keybind = alt+shift+k=resize_split:up,20
+# km:ghostty.split.resize-right
+keybind = alt+shift+l=resize_split:right,20
 
 background-opacity = 1.00

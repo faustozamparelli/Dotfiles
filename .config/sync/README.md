@@ -4,7 +4,7 @@ This is the single human and agent manual for this dotfiles setup. It explains
 the working model, the custom keymaps, the terminal tools already installed,
 and the rules for safely changing or synchronizing the configuration.
 
-The primary workspace is VS Code for editing and Ghostty with Herdr for terminal sessions.
+The primary workspace is VS Code for editing and Ghostty tabs and splits for terminal sessions.
 
 The canonical setup overview and tool map is `~/README.md`. The
 `fausto-mac-setup` skill routes Mac tasks here without repeating the inventory.
@@ -97,42 +97,31 @@ local. `mac-sync --nuke` removes temporary formulae while retaining dependencies
 still needed by the curated set. The sync removes apps only when they are
 explicitly recorded for retirement.
 
-## Ghostty and Herdr Terminal Workspace
+## Ghostty Terminal Workspace
 
-Open Ghostty to attach fish to the persistent Herdr session. Open a project
-with `code path/to/project`; shell and Git use `/usr/bin/nano` when they need
-an editor. Herdr keeps terminal work and Codex sessions available.
+Ghostty opens Fish directly. Use its native tabs and splits for the few
+commands that should run side by side; open a project with
+`code path/to/project`. Shell and Git use `/usr/bin/nano` when they need an
+editor. There is no terminal multiplexer: closing a tab or quitting Ghostty
+ends the programs running in it.
 
 ## The Mental Model
 
-### Ghostty is only the outer window
-
-Ghostty displays the terminal and translates macOS Command and Option chords
-into Kitty keyboard events. It deliberately does not own tabs or splits;
-Herdr owns the workspace layout. Closing Ghostty does not end the Herdr server.
-
-### Herdr owns workspaces
-
-A Herdr session contains workspaces, each workspace contains tabs, and each tab
-contains panes:
+A Ghostty window holds tabs, and each tab holds one or more splits:
 
 ```text
-session: default
-├── workspace: project-a
-│   └── tab 1: editor
-│   ├── pane: shell
-│   └── pane: Codex
-└── workspace: project-b
-    └── tab 1: editor
-    ├── pane: shell
-    └── pane: shell
+window
+├── tab 1
+│   ├── split: shell
+│   └── split: test watcher
+└── tab 2
+    └── split: shell
 ```
 
-Use one Herdr workspace per project and tabs for independent layouts within
-that project. A pane is a temporary view, not a substitute for a project. New
-panes, tabs, and workspaces inherit the current pane's directory.
-
-The shell working directory defines the scope of terminal commands.
+New tabs and splits start in the focused split's directory. The shell working
+directory defines the scope of terminal commands. `window-save-state = always`
+lets Ghostty restore windows, tabs, splits and their directories after a
+relaunch, but not the programs that were running in them.
 
 ## Windows on One Desktop
 
@@ -254,14 +243,11 @@ The configuration assigns each modifier a stable job:
 
 - `Right Cmd` (`Super`): global macOS split toggle and boundary controls.
 - `Ctrl-Option-h/l`: send windows between displays; `Ctrl-Option-b`: optional physical-monitor DDC brightness mode.
-- `Ctrl-h/l`: move between Herdr workspaces.
-- `Cmd`: frequent Herdr tab and pane operations.
-- `Alt`: directional Herdr pane focus; adding Shift resizes.
-- `Ctrl-Space`: Herdr administration and infrequent operations.
-- Other `Ctrl` keys retain conventional terminal and editor behavior.
+- `Cmd`: frequent Ghostty tab and split operations (VS Code mirrors them for editors).
+- `Alt`: directional Ghostty split focus; adding Shift resizes.
+- `Ctrl` keys retain conventional terminal and editor behavior.
 
-The notation `Ctrl-Space c` means press `Ctrl-Space`, release it, then press
-`c`. The notation `Cmd-g` means hold Command while pressing `g`.
+The notation `Cmd-b` means hold Command while pressing `b`.
 
 ## Custom Keymap Reference
 
@@ -278,77 +264,25 @@ update the registry and implementation together, then run `keymap-docs`.
 | Karabiner | Fn | `Fn-k` | Move up with a physical arrow equivalent |
 | Karabiner | Fn | `Fn-l` | Move right with a physical arrow equivalent |
 | Ghostty | Command | `Cmd-a` | Leave the current editing mode |
+| Ghostty | Command | `Cmd-h` | Select the previous tab |
+| Ghostty | Command | `Cmd-l` | Select the next tab |
+| Ghostty | Command | `Cmd-Shift-h` | Move the current tab left |
+| Ghostty | Command | `Cmd-Shift-l` | Move the current tab right |
+| Ghostty | Command | `Cmd-t` | Create a tab in the current directory |
+| Ghostty | Command | `Cmd-w` | Close the current split, or the tab when it has one split |
+| Ghostty | Command | `Cmd-b` | Create a split on the right |
+| Ghostty | Command | `Cmd-n` | Create a split below |
+| Ghostty | Alt | `Alt-h` | Focus the split to the left |
+| Ghostty | Alt | `Alt-j` | Focus the split below |
+| Ghostty | Alt | `Alt-k` | Focus the split above |
+| Ghostty | Alt | `Alt-l` | Focus the split to the right |
+| Ghostty | Alt | `Alt-Shift-h` | Resize the split left |
+| Ghostty | Alt | `Alt-Shift-j` | Resize the split down |
+| Ghostty | Alt | `Alt-Shift-k` | Resize the split up |
+| Ghostty | Alt | `Alt-Shift-l` | Resize the split right |
 | Fish | Completion | `Tab` | Search command completions with fzf and Carapace |
 | Fish | Completion | `Shift-Tab` | Open the native Fish completion menu |
 | Fish | Control | `Ctrl-r` | Search command history with fzf |
-| Herdr | Command | `Cmd-h` | Select the previous tab |
-| Herdr | Command | `Cmd-l` | Select the next tab |
-| Herdr | Command | `Cmd-Shift-h` | Move the current tab left |
-| Herdr | Command | `Cmd-Shift-l` | Move the current tab right |
-| Herdr | Command | `Cmd-r` | Rename the current tab |
-| Herdr | Command | `Cmd-b` | Create a pane on the right |
-| Herdr | Command | `Cmd-n` | Create a pane below |
-| Herdr | Command | `Cmd-g` | Create or focus the full-size Codex tab |
-| Herdr | Command | `Cmd-w` | Close the current pane |
-| Herdr | Command | `Cmd-t` | Create a tab in the current workspace |
-| Herdr | Command | `Cmd-Shift-u` | Enter keyboard copy mode |
-| Herdr | Control | `Ctrl-h` | Switch to the previous workspace |
-| Herdr | Control | `Ctrl-l` | Switch to the next workspace |
-| Herdr | Alt | `Alt-h` | Focus the pane to the left |
-| Herdr | Alt | `Alt-j` | Focus the pane below |
-| Herdr | Alt | `Alt-k` | Focus the pane above |
-| Herdr | Alt | `Alt-l` | Focus the pane to the right |
-| Herdr | Alt | `Alt-Shift-h` | Resize the pane left |
-| Herdr | Alt | `Alt-Shift-j` | Resize the pane down |
-| Herdr | Alt | `Alt-Shift-k` | Resize the pane up |
-| Herdr | Alt | `Alt-Shift-l` | Resize the pane right |
-| Herdr | Ctrl-Space | `c` | Create a tab in the current workspace |
-| Herdr | Ctrl-Space | `p` | Select the previous tab |
-| Herdr | Ctrl-Space | `n` | Select the next tab |
-| Herdr | Ctrl-Space | `Shift-t` | Rename the current tab |
-| Herdr | Ctrl-Space | `Alt-Left` | Move the current tab left |
-| Herdr | Ctrl-Space | `Alt-Right` | Move the current tab right |
-| Herdr | Ctrl-Space | `1..9` | Switch directly to tab 1-9 |
-| Herdr | Ctrl-Space | `Shift-x` | Close the current tab |
-| Herdr | Ctrl-Space | `Shift-n` | Create and switch to a named workspace |
-| Herdr | Ctrl-Space | `w` | Navigate workspaces |
-| Herdr | Ctrl-Space | `g` | Search workspaces, tabs, panes, and agents |
-| Herdr | Ctrl-Space | `Shift-g` | Create a Git worktree |
-| Herdr | Ctrl-Space | `Shift-o` | Open an existing Git worktree |
-| Herdr | Ctrl-Space | `Alt-x` | Remove a managed Git worktree after confirmation |
-| Herdr | Ctrl-Space | `Shift-w` | Rename the current workspace |
-| Herdr | Ctrl-Space | `Shift-d` | Close the current workspace after confirmation |
-| Herdr | Ctrl-Space | `Shift-Left` | Switch to the previous workspace |
-| Herdr | Ctrl-Space | `Shift-Right` | Switch to the next workspace |
-| Herdr | Ctrl-Space | `Shift-1..9` | Switch directly to workspace 1-9 |
-| Herdr | Ctrl-Space | `[` | Focus the previous agent |
-| Herdr | Ctrl-Space | `]` | Focus the next agent |
-| Herdr | Ctrl-Space | `Alt-1..9` | Focus agent 1-9 |
-| Herdr | Ctrl-Space | `v` | Create a pane on the right |
-| Herdr | Ctrl-Space | `-` | Create a pane below |
-| Herdr | Ctrl-Space | `x` | Close the current pane |
-| Herdr | Ctrl-Space | `Shift-p` | Rename the current pane |
-| Herdr | Ctrl-Space | `e` | Open pane scrollback in the editor |
-| Herdr | Ctrl-Space | `u` | Enter keyboard copy mode |
-| Herdr | Ctrl-Space | `h` | Focus the pane to the left |
-| Herdr | Ctrl-Space | `j` | Focus the pane below |
-| Herdr | Ctrl-Space | `k` | Focus the pane above |
-| Herdr | Ctrl-Space | `l` | Focus the pane to the right |
-| Herdr | Ctrl-Space | `Shift-h` | Swap the current pane left |
-| Herdr | Ctrl-Space | `Shift-j` | Swap the current pane down |
-| Herdr | Ctrl-Space | `Shift-k` | Swap the current pane up |
-| Herdr | Ctrl-Space | `Shift-l` | Swap the current pane right |
-| Herdr | Ctrl-Space | `Tab` | Cycle to the next pane |
-| Herdr | Ctrl-Space | `Shift-Tab` | Cycle to the previous pane |
-| Herdr | Ctrl-Space | `Backspace` | Return to the last focused pane |
-| Herdr | Ctrl-Space | `z` | Toggle pane zoom |
-| Herdr | Ctrl-Space | `r` | Enter pane resize mode |
-| Herdr | Ctrl-Space | `b` | Toggle the sidebar |
-| Herdr | Ctrl-Space | `,` | Open Herdr settings |
-| Herdr | Ctrl-Space | `o` | Open the current notification target |
-| Herdr | Ctrl-Space | `d` | Detach the Herdr client |
-| Herdr | Ctrl-Space | `Shift-r` | Reload Herdr configuration |
-| Herdr | Ctrl-Space | `?` | Open searchable keymap help |
 | VS Code | Command | `Cmd-h` | Select the previous editor tab |
 | VS Code | Command | `Cmd-l` | Select the next editor tab |
 | VS Code | Command | `Cmd-Shift-h` | Move the current editor tab left |
@@ -371,106 +305,26 @@ update the registry and implementation together, then run `keymap-docs`.
 | VS Code | Command | `Cmd-0` | Reset zoom to the configured default |
 <!-- KEYMAPS:END -->
 
-## Herdr in Practice
+## Ghostty Tabs and Splits in Practice
 
-### Workspaces
+- `Cmd-t` creates a tab; `Cmd-h` and `Cmd-l` select the previous/next tab.
+- `Cmd-Shift-h` and `Cmd-Shift-l` move the current tab left/right.
+- `Cmd-b` creates a split on the right; `Cmd-n` creates one below.
+- `Alt-h/j/k/l` focuses the split in that direction; `Alt-Shift-h/j/k/l`
+  resizes it.
+- `Cmd-w` closes the focused split, or the tab when it has one split.
+- `Cmd-q` quits Ghostty and ends everything running in it.
 
-The sidebar shows workspaces, tabs, panes, Git context, and agent state. Herdr
-workspaces replace the old tmux sessions; tabs replace tmux windows.
+Ghostty's own defaults stay available: `Cmd-k` clears the screen and
+scrollback, `Cmd-j` scrolls to the selection, `Cmd-d`/`Cmd-Shift-d` also split
+right/down, `Cmd-[`/`Cmd-]` cycle splits, `Cmd-1..9` select a tab and
+`Cmd-f` searches the scrollback. List every active binding with
+`ghostty +list-keybinds`. `Cmd-n` creates a split, so open a second window
+from the Ghostty menu.
 
-- `Ctrl-h` and `Ctrl-l` switch workspaces.
-- `Ctrl-Space Shift-n` asks for a name, then creates a workspace.
-- `Ctrl-Space Shift-d` asks for confirmation, then closes the current workspace.
-- `Ctrl-Space w` opens workspace navigation.
-- `Ctrl-Space g` searches workspaces, tabs, panes, and agents.
-
-### Tabs and panes
-
-- `Cmd-h` and `Cmd-l` move between tabs.
-- `Cmd-Shift-h` and `Cmd-Shift-l` reorder the current tab.
-- `Cmd-t` creates a tab.
-- `Cmd-b` creates a pane on the right.
-- `Cmd-n` creates a pane below.
-- `Cmd-w` closes the active pane.
-- `Alt-h/j/k/l` moves spatially between panes.
-- `Alt-Shift-h/j/k/l` resizes the active pane.
-
-Herdr uses matching Rosé Pine dark and light themes for the tab bar, sidebar,
-active borders, and navigation. The tab bar inherits Ghostty's exact black or
-white background, while its active tab uses the theme's purple accent. The
-sidebar is intentionally compact. At 145
-terminal columns or less (approximately half of a full-screen Ghostty window
-with the configured font), Herdr switches to its single-column mobile layout
-and hides the persistent sidebar. Herdr responds to terminal columns rather
-than the physical display percentage, so adjust `mobile_width_threshold` in
-`~/.config/herdr/config.toml` if another display or font changes that boundary.
-
-### The agent tab
-
-`Cmd-g` creates or focuses a full-size Codex tab in the current pane's
-directory. Repeating the shortcut focuses Codex instead of creating duplicates,
-or promotes it out of a split into its own tab.
-
-Before opening it, make sure the shell pane belongs to the correct
-project. Give the agent paths and constraints explicitly. For dotfiles or Mac
-setup work, say:
-
-```text
-Read ~/.config/sync/README.md first and follow its agent contract.
-```
-
-### Sessions and recovery
-
-- `Ctrl-Space d` detaches without ending programs.
-- `Ctrl-Space w` opens workspace navigation.
-- `Ctrl-Space Shift-r` reloads the Herdr configuration after an edit.
-
-Herdr saves workspace, tab, pane, layout, focus, and directory state
-automatically. A running server keeps processes alive. After a full server
-restart, arbitrary processes become fresh shells; supported agents such as
-Codex can resume native conversations when their integration is installed.
-
-Detach when leaving work running. Close individual panes with `Cmd-w`. Avoid
-typing `exit` into a pane unless ending that shell or process is intentional.
-
-### Copy mode
-
-Herdr has mouse support and vi-style copy mode. Enter copy mode with
-`Cmd-Shift-u`; move with Vim keys, press `Space` to begin a selection, and
-press `Enter` to copy it. Press `q` to leave copy mode. The terminal history
-limit is 100,000 lines.
-
-### Guided Herdr tour
-
-Try this in a disposable workspace. Start by pressing `Ctrl-Space Shift-n`, enter
-`herdr-tour`, and then run:
-
-```fish
-printf 'workspace: %s\ntab:       %s\npane:      %s\n' \
-    $HERDR_WORKSPACE_ID $HERDR_TAB_ID $HERDR_PANE_ID
-herdr workspace list
-herdr tab list --workspace $HERDR_WORKSPACE_ID
-herdr pane list --workspace $HERDR_WORKSPACE_ID
-herdr pane layout --current
-herdr agent list
-herdr integration status
-```
-
-Then exercise the interface:
-
-1. Press `Cmd-t` to add a tab, and `Cmd-h` / `Cmd-l` to switch tabs.
-2. Press `Cmd-b` for a right pane and `Cmd-n` for a lower pane.
-3. Navigate with `Alt-h/j/k/l` and resize with `Alt-Shift-h/j/k/l`.
-4. Press `Cmd-g` twice: the first press creates Codex and the second focuses it.
-5. Press `Cmd-Shift-u`, move with Vim keys, select with `Space`, copy with
-   `Enter`, and leave with `q`.
-6. Press `Ctrl-Space g` for global navigation and `Ctrl-Space ?` for all keys.
-7. Press `Ctrl-Space d` to detach. Reopen Ghostty to see it reattach to the
-   still-running session.
-
-Use `Cmd-w` to remove the disposable panes and `Ctrl-Space Shift-d` to close the
-`herdr-tour` workspace when finished. CLI discovery is always available with
-`herdr --help` and, for example, `herdr pane --help`.
+Ghostty reads its configuration at launch; `Cmd-Shift-,` reloads it in a
+running Ghostty. Check an edit first with
+`ghostty +validate-config --config-file=$HOME/.config/ghostty/config`.
 
 ## fish and Terminal Fundamentals
 
@@ -495,7 +349,7 @@ completion, `Up` for history, `Ctrl-r` for searchable history, `Ctrl-c` to
 interrupt a running command, and `Ctrl-d` to end an idle shell.
 
 Carapace supplies command completions in interactive Fish shells, including
-Ghostty/Herdr and VS Code terminals. It is installed through `packages.txt`
+Ghostty and VS Code terminals. It is installed through `packages.txt`
 and initialized by `~/.config/fish/config.fish`. Open a new shell after this
 configuration changes, or run `carapace _carapace fish | source` in an existing
 Fish shell to enable it immediately.
@@ -509,7 +363,7 @@ borders and the terminal's purple/cyan palette, keeping the current background
 and foreground in dark and light terminals. No extra Fish plugin is required.
 
 After changing these widgets, open a new Fish pane, or run
-`source ~/.config/fish/config.fish` inside an existing Herdr/VS Code Fish shell.
+`source ~/.config/fish/config.fish` inside an existing Ghostty or VS Code Fish shell.
 
 ### Navigation and inspection
 
@@ -765,8 +619,7 @@ style contribution so the stylesheet is within its allowed resource roots;
 a user stylesheet outside the workspace is blocked. Generated VSIX files and
 installed extension folders remain local.
 
-The Fish login terminal uses the existing prompt, aliases and toolchain PATH;
-Herdr only starts automatically in Ghostty, so it does not nest inside VS Code.
+The Fish login terminal uses the existing prompt, aliases and toolchain PATH.
 Terminal splits inherit the current directory and persistent sessions are
 explicitly enabled. VS Code uses standard editing motions without Vim emulation.
 Run Python through the project's `.venv` (`uv run …` or `sv`) in the terminal.
@@ -840,7 +693,7 @@ VS Code if asked after extension changes.
 Useful built-in tools for reviewing generated code are notebook diffs, Variable
 Explorer/Data Viewer, the Problems panel, tests, debugger watches, selective Git
 staging and separate Git worktrees for concurrent agent changes. Extra Lua/TOML
-extensions are not priorities for the current Python/C++ workload. Herdr's agent/worktree management remains available in the terminal.
+extensions are not priorities for the current Python/C++ workload.
 
 #### Terminal tools and optional editor companions
 
@@ -896,8 +749,6 @@ git status
 code .
 ```
 
-Use `Cmd-g` in Herdr to open the agent tab when useful.
-
 ### Inspect a change before committing
 
 ```fish
@@ -911,14 +762,13 @@ then commit.
 
 ### Recover the workspace
 
-Reopen Ghostty; it attaches to the persistent Herdr session. After a machine or
-server restart, Herdr recreates the saved layout and working directories and
-resumes supported agent conversations when integrations are available.
+Reopen Ghostty; it restores its windows, tabs, splits and directories. Programs
+that were running in them are not restored, so rerun long commands.
 
 ### Edit this setup
 
 Use `code ~/.config` and run `keymap-docs` and `keymap-docs --check` after
-keymap changes. Reload Herdr with `Ctrl-Space Shift-r` after its configuration
+keymap changes. Reload Ghostty with `Cmd-Shift-,` after its configuration
 changes.
 
 ## Mac Synchronization
@@ -954,14 +804,8 @@ exited 0. The root awake/remote recovery job is loaded but idle; Office licensin
 and OrbStack helpers are on demand. No extension timer is added, and the
 existing automatic job boundaries remain unchanged.
 
-Herdr's original Homebrew login service had attempted over 2,400 duplicate
-starts while the user's independently launched server remained healthy.
-`herdr-service.py` now reconciles that same label with a wrapper that exits
-successfully if a server already exists, and supervises a server it starts.
-A successful no-op is not restarted. A later manually started server is not
-monitored by this completed job; opening Herdr starts it again if needed.
-The active server and sessions were preserved. Do not run `brew services start
-herdr` separately; manual sync installs/reconciles its login configuration.
+Herdr's login service and `herdr-service.py` were removed with Herdr's
+retirement on 2026-12-04.
 
 The background-items inventory additionally shows enabled Raycast, Task Timer,
 Wispr Flow and Karabiner items, app-owned background tasks and native updaters.
@@ -972,7 +816,7 @@ process or installed app. These were not reset wholesale. The exact current
 loaded plist inventory is available with `mac status`; System Settings >
 General > Login Items & Extensions also includes modern app registrations.
 Fish startup initializes PATH, Pure/Carapace/fzf/zoxide and OrbStack shell
-integration; Ghostty attaches to Herdr. It does not start sync or upgrades.
+integration; Ghostty opens Fish directly. It does not start sync or upgrades.
 
 ### Helium extension choices
 
@@ -1555,8 +1399,7 @@ The shared profile was verified across all three Macs; the custom handoff skill 
 1. Follow the root dotfiles bootstrap instructions until the bare repository
    exists.
 2. Run `~/.config/sync/install-agent.sh`.
-3. Run `mac sync` to reconcile the Herdr login agent. It preserves an already
-   running server instead of repeatedly attempting a duplicate start.
+3. Run `mac sync`.
 4. Make Homebrew Fish the account login shell:
 
    ```fish
@@ -1565,15 +1408,14 @@ The shared profile was verified across all three Macs; the custom handoff skill 
    chsh -s /opt/homebrew/bin/fish
    ```
 
-5. Open Ghostty and verify that it starts Fish, attaches to Herdr, and opens a
-   Fish pane. `echo $HERDR_ENV` should print `1` inside that pane.
+5. Open Ghostty and verify that it starts Fish, and that `Cmd-t` and `Cmd-b`
+   open a tab and a split.
 6. Handle manual sign-ins, licenses, App Store authentication, and macOS
    privacy permissions.
 
-Herdr logs, sockets, cached manifests, session state, and pane history are
-machine-local. Only `~/.config/herdr/config.toml` and its helper scripts belong
-in dotfiles. The superseded tmux, skhd, yabai, and Micro configurations have
-been removed.
+Ghostty's saved window state is machine-local; only `~/.config/ghostty/config`
+and its themes belong in dotfiles. The superseded Herdr, tmux, skhd, yabai, and
+Micro configurations have been removed.
 
 ## Machine operating reference
 
@@ -1711,7 +1553,7 @@ Agents working on this setup must follow these rules:
 1. Read the short global preferences, this contract and the relevant manual
    sections before changing this setup; do not load unrelated history.
 2. Use the bare dotfiles repository; do not recreate tracked configuration.
-3. Use VS Code for editing and Ghostty and Herdr for terminal work.
+3. Use VS Code for editing and Ghostty tabs and splits for terminal work.
 4. Keep this as the only Markdown file under `~/.config`. Update it instead of
    adding repository-specific agent or README files.
 5. Do not sync secrets, tokens, browser profiles, histories, caches, keychains,
@@ -1735,7 +1577,7 @@ Agents working on this setup must follow these rules:
 For every custom keybinding change:
 
 1. Update `~/.config/keymaps/registry.tsv`, preserving unique IDs.
-2. Update the relevant VS Code, Karabiner, Ghostty, or Herdr
+2. Update the relevant VS Code, Karabiner, Ghostty, Fish, or Hammerspoon
    configuration and include its `km:<id>` marker.
 3. Keep modifier roles consistent with the Keyboard Layers section.
 4. Run `~/.config/keymaps/keymap-docs` to regenerate the table in this file.
@@ -1786,7 +1628,7 @@ python3 ~/.config/sync/helium-apps.py check
 jq empty ~/.config/karabiner/karabiner.json
 plutil -lint ~/.config/mac-setup/com.fausto.mac-sync.plist
 mac-sync --no-pull
-herdr config check
+ghostty +validate-config --config-file=$HOME/.config/ghostty/config
 fish --no-execute ~/.config/fish/config.fish
 ```
 
@@ -2149,3 +1991,19 @@ Fausto stopped using T3 Code (Nightly). The Claude Code desktop app and its
 Remote Control replace it. `mac-sync` stops T3's service and removes the app on
 each Mac through `retired-apps.tsv`; its shared settings, connection seeding
 and firewall exception are gone. `~/.t3` stays on each Mac for manual deletion.
+
+### Herdr retirement (2026-12-04)
+
+Herdr is retired on all Macs at Fausto's request; Ghostty's native tabs and
+splits replace it with the same Cmd and Alt keys. Herdr's workspace keys
+(`Ctrl-h/l`), its `Ctrl-Space` layer, the Codex tab (`Cmd-g`), tab renaming
+(`Cmd-r`) and copy mode (`Cmd-Shift-u`) have no replacement; `Ctrl-h`/`Ctrl-l`
+return to backspace and clear-screen. `Cmd-j`/`Cmd-k` stay on Ghostty's
+defaults (scroll to selection, clear screen) because split focus already lives
+on `Alt-j/k`. `Cmd-a` now sends a plain Escape byte instead of a Kitty-protocol
+key event.
+
+`retired-apps.tsv` records the `herdr` formula. `mac-sync` leaves a Mac alone
+while any Herdr process runs, so live sessions are never ended by scheduled
+sync. After `herdr server stop`, the next sync removes the formula, the
+`sh.brew.herdr` login agent, `~/.config/herdr` runtime state and the startup log.
