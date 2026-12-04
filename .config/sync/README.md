@@ -1,84 +1,20 @@
 # Fausto's Terminal Workspace Manual
 
-This is the single human and agent manual for this dotfiles setup. It explains
-the working model, the custom keymaps, the terminal tools already installed,
-and the rules for safely changing or synchronizing the configuration.
+This is the detailed manual for the dotfiles setup shared by the MacBook Air,
+MacBook Pro and Mac Studio. It explains the working model, the custom keymaps
+and the procedures for safely changing or synchronizing the configuration.
+Dated incident history and validation logs live in Git, not here.
 
-The primary workspace is VS Code for editing and Ghostty tabs and splits for terminal sessions.
-
-The canonical setup overview and tool map is `~/README.md`. The
-`fausto-mac-setup` skill routes Mac tasks here without repeating the inventory.
-`teach` handles learning and `full-stop` handles project changes through an
-open PR. This manual retains detailed procedures and validation evidence.
+The canonical overview and tool map is `~/README.md`; `mac help` prints a
+what-to-run-when guide. The `fausto-mac-setup` skill routes Mac tasks to the
+relevant sections here. `teach` handles learning and `full-stop` handles
+project changes through an open PR. Fausto reads code and documents in VS Code
+and runs terminal commands in Ghostty tabs and splits; agents write the code.
 
 ## App Sync
 
-On Air and Pro, `mac-update` checks eligibility every 30 minutes while awake
-and starts one Homebrew update pass per local calendar day when the desktop
-is unlocked and keyboard/mouse activity occurred within ten minutes. It does
-not wake the Mac or prevent sleep. `brew update` refreshes metadata, then
-unpinned formulae upgrade and outdated cask archives download, including for
-open apps. Downloads use `brew fetch --cask`, which does not quit or replace
-the installed app. Closed apps then upgrade; open apps remain in a persistent
-pending queue. Subsequent active checks (every 30 minutes while the Mac is in use)
-finish queued installs without another metadata refresh, formula upgrade or
-download pass that day. If another tool changes the target version, the queue
-waits for the next daily download. Native updaters may also finish on app exit.
-Processes are checked again after downloading; Homebrew receives `--no-quit`
-as well. The user-approved policy (2026-11-06) is to download while working and
-finish after closing, without automatically quitting or restarting apps.
-Installer/service casks still download but require their native updater or
-interactive approval to install. Login-item stanzas (preserved by Homebrew on
-upgrade) and app-only ShipIt updater helpers are allowed for closed apps.
-VPNs, other services and arbitrary lifecycle scripts remain deferred; sudo
-is disabled for this job. Offline metadata refreshes retry at the next eligible
-check; failed downloads or installs retry on the next daily pass. Pins and direct installers
-(Task Timer and OpenFOAM v2306) keep their reviewed versions. Formula upgrades
-can still affect live command-line environments; no service restart is requested.
-
-`mac-update --install` installs the Aqua-only login agent. Setup and each fresh
-daily pass enable bundled Sparkle automatic checks/downloads with a daily
-interval, including apps installed directly and nested frameworks such as
-Helium's. Native updaters apply their own authorization and restart
-rules ([Sparkle settings](https://sparkle-project.org/documentation/customization/)).
-Where Microsoft AutoUpdate is installed (Pro), setup enables its automatic
-download/install mode ([Microsoft preferences](https://learn.microsoft.com/en-us/microsoft-365-apps/mac/mau-preferences)).
-App Store updates use Apple's separate Automatic Updates setting; Air already
-has it enabled, while Pro needs it enabled in App Store > Settings (or with
-`sudo defaults write /Library/Preferences/com.apple.commerce AutoUpdate -bool true`).
-The daily job does not run privileged `mas update`, macOS upgrades, or arbitrary
-package-manager self-updates. Safari web apps update with their websites.
-
-Inspect with `mac-update --status`, `mac-update --dry-run`, and
-`tail -100 ~/Library/Logs/mac-update.log`. Use `mac-update --now` to request
-an extra download pass; it retains the running-app and installer safeguards.
-The `pending` field in `--status` lists cached versions awaiting installation. State is
-machine-local in `~/.local/state/app-updates/`. Reinstall with
-`mac-update --install`; remove the schedule with
-`launchctl bootout gui/$(id -u)/com.fausto.app-updates` and remove
-`~/Library/LaunchAgents/com.fausto.app-updates.plist`. Native updater preferences
-are separate and can be changed in each app. Verification commands:
-`/usr/bin/python3 ~/.config/sync/test-app-updates.py` and `mac-update --dry-run`.
-Validation (2026-11-05): seven isolated updater tests passed on each laptop,
-42 existing sync tests passed on Air, both generated plists passed lint and
-both agents loaded. Air's first real pass refreshed Homebrew and started the
-Copilot CLI upgrade. macOS denied writing Air's sandboxed ProtonVPN preferences;
-enable its updater inside the app. Air also lacks Microsoft AutoUpdate, so
-Excel needs an interactive installer update. These are pending local actions;
-neither all apps being current nor future scheduled runs are claimed verified.
-Validation (2026-11-06): 15 updater tests passed on Air and Studio; 42 existing
-sync tests passed on Air. Coverage includes open-app downloads,
-installation after closing without a second daily fetch, an app opening during
-download, native-updater completion, metadata changes, failed downloads, nested
-Sparkle discovery, and preserved login items/ShipIt helpers. Studio retains
-the previously requested one-time update scope; no schedule is installed there.
-A live Air run cached updates for running Codex and Helium without closing
-them. Post-close installation is covered by the isolated tests; a real user
-quit event has not yet been observed. Pro was unreachable over Tailscale and
-its LAN hostname did not resolve, so deployment there remains pending.
-
-Use `mac-app` to install and publish application choices on this Mac. On
-other Macs, review incoming dotfiles, then run `mac-sync --pull` to apply them:
+`mac-app` installs and publishes application choices on this Mac. On other
+Macs, review incoming dotfiles, then run `mac-sync --pull` to apply them:
 
 ```sh
 mac-app firefox
@@ -91,151 +27,124 @@ mac-app remove firefox
 
 Homebrew casks are the default source. App Store apps use their numeric ID,
 and exceptional direct downloads use a reviewed checksum-pinned installer.
-Shared command-line utilities are deliberately curated in
-`~/.config/mac-setup/packages.txt`; arbitrary formulae remain temporary and
-local. `mac-sync --nuke` removes temporary formulae while retaining dependencies
-still needed by the curated set. The sync removes apps only when they are
-explicitly recorded for retirement.
+Shared command-line utilities are curated in `~/.config/mac-setup/packages.txt`;
+other formulae stay temporary and local. The sync removes apps only when they
+are explicitly recorded for retirement. **Mac Synchronization** below has the
+full manifest rules.
+
+### Automatic app updates
+
+On Air and Pro, `mac-update` checks eligibility every 30 minutes while awake
+and starts one Homebrew update pass per local calendar day when the desktop is
+unlocked and keyboard/mouse activity occurred within ten minutes. It does not
+wake the Mac or prevent sleep. The approved policy is to download while working
+and finish after closing, never quitting or restarting apps automatically:
+
+- `brew update` refreshes metadata, unpinned formulae upgrade, and outdated
+  cask archives download with `brew fetch --cask` even for open apps (this
+  does not replace the installed app). Closed apps then upgrade with
+  `--no-quit`; open apps wait in a persistent pending queue that later active
+  checks finish the same day without another download pass. If another tool
+  changes the target version, the queue waits for the next daily download.
+- Installer/service casks download but need their native updater or
+  interactive approval. Login-item stanzas and app-only ShipIt helpers are
+  allowed for closed apps; VPNs, other services and arbitrary lifecycle
+  scripts stay deferred. Sudo is disabled for this job.
+- Offline metadata refreshes retry at the next eligible check; failed
+  downloads or installs retry on the next daily pass. Pins and direct
+  installers (Task Timer, OpenFOAM v2306) keep their reviewed versions.
+  Formula upgrades can affect live command-line environments; no service
+  restart is requested.
+
+`mac-update --install` installs the Aqua-only login agent. Setup and each
+daily pass enable bundled [Sparkle](https://sparkle-project.org/documentation/customization/)
+automatic checks/downloads with a daily interval, including directly installed
+apps and nested frameworks such as Helium's. Where Microsoft AutoUpdate exists
+(Pro), setup enables its automatic mode ([preferences](https://learn.microsoft.com/en-us/microsoft-365-apps/mac/mau-preferences)).
+Air lacks Microsoft AutoUpdate, so Excel there needs an interactive installer
+update, and macOS blocks writing ProtonVPN's sandboxed preferences, so enable
+its updater inside the app. App Store updates use Apple's own Automatic Updates
+setting: enable it in App Store > Settings on Pro (or
+`sudo defaults write /Library/Preferences/com.apple.commerce AutoUpdate -bool true`).
+The job never runs privileged `mas update`, macOS upgrades or arbitrary
+package-manager self-updates. Studio has no update schedule.
+
+Inspect with `mac-update --status` (its `pending` field lists cached versions
+awaiting installation), `mac-update --dry-run`, and
+`tail -100 ~/Library/Logs/mac-update.log`. `mac-update --now` requests an extra
+download pass with the same safeguards. State is machine-local in
+`~/.local/state/app-updates/`. Remove the schedule with
+`launchctl bootout gui/$(id -u)/com.fausto.app-updates` and delete
+`~/Library/LaunchAgents/com.fausto.app-updates.plist`. Test with
+`/usr/bin/python3 ~/.config/sync/test-app-updates.py`.
 
 ## Ghostty Terminal Workspace
 
-Ghostty opens Fish directly. Use its native tabs and splits for the few
-commands that should run side by side; open a project with
-`code path/to/project`. Shell and Git use `/usr/bin/nano` when they need an
-editor. There is no terminal multiplexer: closing a tab or quitting Ghostty
-ends the programs running in it.
+Ghostty opens Fish directly. A window holds tabs and each tab holds one or
+more splits; new tabs and splits start in the focused split's directory.
+There is no terminal multiplexer, so closing a tab or quitting Ghostty ends the
+programs running in it. `window-save-state = always` restores windows, tabs,
+splits and directories after a relaunch, but not running programs; rerun long
+commands. Open a project with `code path/to/project`. Shell and Git use
+`/usr/bin/nano` when they need an editor.
 
-## The Mental Model
+The custom keys are in the table below. Ghostty's own defaults stay available:
+`Cmd-k` clears the screen and scrollback, `Cmd-j` scrolls to the selection,
+`Cmd-d`/`Cmd-Shift-d` also split right/down, `Cmd-[`/`Cmd-]` cycle splits,
+`Cmd-1..9` select a tab, `Cmd-f` searches scrollback and `Cmd-q` quits. `Cmd-n`
+creates a split, so open a second window from the Ghostty menu. List every
+binding with `ghostty +list-keybinds`. Ghostty uses a non-blinking cursor and
+keeps vsync on.
 
-A Ghostty window holds tabs, and each tab holds one or more splits:
-
-```text
-window
-├── tab 1
-│   ├── split: shell
-│   └── split: test watcher
-└── tab 2
-    └── split: shell
-```
-
-New tabs and splits start in the focused split's directory. The shell working
-directory defines the scope of terminal commands. `window-save-state = always`
-lets Ghostty restore windows, tabs, splits and their directories after a
-relaunch, but not the programs that were running in them.
+Ghostty reads its configuration at launch; `Cmd-Shift-,` reloads it. Check an
+edit first with `ghostty +validate-config --config-file=$HOME/.config/ghostty/config`.
+Its saved window state is machine-local; only `~/.config/ghostty/config` and its
+themes belong in dotfiles.
 
 ## Windows on One Desktop
 
-OmniWM was retired on 2026-11-05. Its config, capture helpers and bindings
-are removed; retired-apps.tsv prevents reinstall and mac-sync cleans its data.
-
-The com.fausto.window-workflow LaunchAgent runs Hammerspoon 1.1.1
-with ~/.hammerspoon/init.lua at login. System Settings, Screen Sharing
-(`com.apple.ScreenSharing`), and windows without settable AXSize/AXFullScreen attributes are
-left unmanaged by maximization, display shortcuts and split pairing. Screen Sharing
-keeps native session sizing/scaling on focus, move and display changes (2026-11-16).
-Normal resizable
-windows maximize when shown or focused, except the active split pair. Dialogs,
-launchers and fixed-size utility windows keep their native size. Command-Tab
-retains normal macOS behavior. No fullscreen Spaces are created.
+The `com.fausto.window-workflow` LaunchAgent runs Hammerspoon with
+`~/.hammerspoon/init.lua` at login. Normal resizable windows maximize when
+shown or focused, except an active split pair. Dialogs, launchers and
+fixed-size utility windows keep their native size. System Settings, Screen
+Sharing (`com.apple.ScreenSharing`, which keeps its native session sizing) and
+windows without settable AXSize/AXFullScreen are left unmanaged. Command-Tab
+behaves normally and no fullscreen Spaces are created.
 
 Super is Right Command (Control + Option + Command), supplied by Karabiner.
 Super-M puts the current app on the left and the most recently focused other
-app **on that display** on the right. Press it again to maximize both.
-Super-Shift-M swaps the two sides while keeping the boundary where it is; it
-does nothing without an active split.
-Super-minus/plus moves the split boundary
-left/right by five percentage points (plus is = without Shift). Dragging the
-inner edge also resizes its neighbor. The boundary is limited to 25-75 percent;
-application minimum sizes still apply. Closing, minimizing or hiding either
-member maximizes the survivor. Other apps stay maximized when switched to.
+app **on that display** on the right; press it again to maximize both.
+Super-Shift-M swaps the sides; Super-minus/plus moves the boundary by five
+percentage points (plus is = without Shift), limited to 25-75 percent.
+Dragging the inner edge also resizes the neighbor. Closing, minimizing or
+hiding either member maximizes the survivor.
 
 Ctrl-Option-H/L sends the focused window to the previous/next display, wrapping
-around in left-to-right macOS Display Settings order (top to bottom for vertically
-aligned screens). This covers the built-in display plus two externals, including
-Sidecar. With two screens either key sends to the other screen; with one it does
-nothing. Super retains the split/boundary controls; the added Super
-display/brightness bindings and display-number shortcuts were removed. The moved
-window maximizes and keeps focus. Moving or dragging a split member to another
-screen ends the split and maximizes its neighbor on the original screen.
+around in Display Settings order (left to right, top to bottom for vertical
+screens), including Sidecar. The moved window maximizes and keeps focus; moving
+a split member ends the split and maximizes its neighbor.
 
-Physical-monitor brightness is optional and **off at startup**. Ctrl-Option-B
-enables/disables the normal brightness keys for this session. They target the
-focused physical monitor; Shift uses one monitor unit instead of five. Native Apple brightness and
-modified system shortcuts pass through. A display change or DDC failure turns the
-mode off. Off means no brightness event tap, timer, polling or helper process.
-While enabled, keypresses run the small [m1ddc](https://github.com/waydabber/m1ddc)
-CLI asynchronously, serializing/coalescing held keys and addressing each monitor
-by its system UUID. DDC/CI must be supported and enabled on the monitor/connection;
-there is no software-dimming fallback. `brew install m1ddc` is an optional,
-machine-local install (1.3.1, 85 KB on Pro); no app, login item or shared package
-entry is added. Air/Studio do not install it automatically. `mac-sync --nuke`
-may remove this optional formula; reinstall it only when wanted. MonitorControl
-was removed after Fausto chose this lighter approach; no shared setup remains.
+Physical-monitor brightness is optional and **off at startup**.
+Ctrl-Option-B enables the normal brightness keys for the session; they target
+the focused monitor through [m1ddc](https://github.com/waydabber/m1ddc) by
+display UUID, and Shift uses one unit instead of five. Off means no event tap,
+timer or helper process; a display change or DDC failure turns it off. DDC/CI
+must be supported by the monitor; there is no software-dimming fallback, and
+Sidecar/AirPlay displays are excluded (adjust iPad brightness in its Control
+Center). `brew install m1ddc` is an optional machine-local install (Pro only);
+`mac-sync --nuke` may remove it. Physical DDC writes have not been verified.
 
-Sidecar/AirPlay display names are excluded from DDC control. When only the iPad
-is connected, Ctrl-Option-B explains the native alternative and starts no listener
-or helper. Adjust actual iPad brightness in its Control Center: swipe down from
-the top-right edge and drag the brightness slider ([Apple](https://education.apple.com/learning-center/T021988A-en_US)).
-BetterDisplay was retired on 2026-11-11 at Fausto's request. Its shared install
-entry, Air exclusion, portrait setup notes and local app data were removed;
-`retired-apps.tsv` retains only the removal record so other Macs remove it and
-sync cannot reinstall it. The existing orphan-data helper removes its reviewed
-named files only when the app is absent. Pro's virtual portrait screen was
-removed after moving its windows back to the built-in display; native Sidecar
-remains available. Studio's retirement is pending while it is unreachable.
-
-Window frame changes have zero animation duration. window-defaults.sh disables
-window/Dock animations, disables Stage Manager and tile
-margins, and sets title-bar double-click to Fill. Some apps read these defaults
-only at next launch. Reduce Motion is left unchanged at the user's request.
-macOS/app-controlled transitions may still occur.
-
-Accessibility permission for Hammerspoon is machine-local and must be granted
-in System Settings > Privacy & Security > Accessibility on each Mac. The
-configuration does not alter privacy databases. Studio has no logged-in desktop
-at setup time, so desktop behavior there requires a console login to verify.
-
-Verification (2026-11-05): Air passed 13 live assertions for maximize, current/
-last-used app selection, equal split, keyboard resize, AX resize notifications,
-paired edges, switching away/back, 25-75 percent bounds and return to maximize.
-The resize notification check simulates a border resize through AX; physical
-pointer dragging was not tested. Initial checks caught reversed focus ordering
-and the filter's 0.5-second resize debounce; focus ordering now uses newest-first,
-and the pair observes native resize notifications directly. The regular checks
-passed; the OmniWM retirement test also verifies idempotence and preservation of
-Karabiner settings. Pro passed 12 matching live checks after authorization and
-relaunch; the third-app check was omitted because only two normal windows were
-open. Air and Pro each reported one desktop. Studio has no console
-login; its nine old desktops are scheduled for consolidation after login and
-Accessibility authorization. Consolidation there remains unverified.
+`window-defaults.sh` sets zero window animation, disables Dock animations,
+Stage Manager and tile margins, and sets title-bar double-click to Fill; some
+apps read these only at next launch. Reduce Motion is left unchanged.
+Hammerspoon's Accessibility permission is machine-local (System Settings >
+Privacy & Security > Accessibility). Studio's desktop behavior needs a console
+login to verify.
 
 Inspect with `hs -c 'print(hs.accessibilityState()); print(hs.inspect(hs.spaces.allSpaces()))'`.
 Exercise the layout with `hs -c 'windowWorkflow.toggle()'`,
 `hs -c 'windowWorkflow.resize(0.05)'` and `hs -c 'windowWorkflow.finish()'`.
 Run `lua ~/.config/sync/test-window-workflow.lua` for the display/brightness checks.
-Verification (2026-11-11, Pro): 38 isolated checks passed, covering three-screen
-ordering, wraparound, missing destinations, split moves/unplug, optional helper
-absence, default-off behavior, native-key passthrough, UUID targeting, serialized
-repeats, failures and shutoff. The 42 existing sync tests also passed. Three live
-checks passed for a portrait external, return to the built-in display and cycling.
-An initial recent-app split assertion failed during interactive focus changes;
-a controlled rerun verified recent-app selection, split, resize and paired edges,
-then restored the windows and focus.
-`m1ddc` read hardware luminance 10 from the attached Samsung display. The display
-was disconnected before the read/change/restore and brightness-key checks, so
-hardware writes and physical keys remain unverified. Brightness was left off.
-Air's LAN name did not resolve; Studio's Tailscale IP timed out with Pro's VPN off.
-Their rollout remains pending; Pro's existing VPN state was preserved.
-Follow-up (2026-11-11): 48 isolated checks passed after moving display controls to
-Ctrl-Option and preserving the four original Super bindings. Pro reported Sidecar
-as AirPlay/virtual display ID 6; Hammerspoon native brightness returned nil and
-`m1ddc display list` omitted it, confirming this connection has no DDC target.
-Both new Ctrl-Option-H/L shortcuts moved a real window between Pro and Sidecar;
-the original frame was restored. Sidecar-only brightness activation stayed off,
-with no helper process. Physical-monitor DDC writes remain unverified. Air/Studio
-connection probes failed again; their rollout remains pending.
-Super-F was subsequently removed at Fausto's request as redundant with Super-M
-and automatic maximization; the remaining 47 isolated checks passed.
 
 ## Keyboard Layers
 
@@ -305,685 +214,212 @@ update the registry and implementation together, then run `keymap-docs`.
 | VS Code | Command | `Cmd-0` | Reset zoom to the configured default |
 <!-- KEYMAPS:END -->
 
-## Ghostty Tabs and Splits in Practice
+## Shell and Command-Line Tools
 
-- `Cmd-t` creates a tab; `Cmd-h` and `Cmd-l` select the previous/next tab.
-- `Cmd-Shift-h` and `Cmd-Shift-l` move the current tab left/right.
-- `Cmd-b` creates a split on the right; `Cmd-n` creates one below.
-- `Alt-h/j/k/l` focuses the split in that direction; `Alt-Shift-h/j/k/l`
-  resizes it.
-- `Cmd-w` closes the focused split, or the tab when it has one split.
-- `Cmd-q` quits Ghostty and ends everything running in it.
+Fish is the interactive shell. Carapace supplies completions in Ghostty and VS
+Code terminals: `Tab` opens an fzf picker over Carapace's suggestions,
+`Shift-Tab` opens Fish's native menu, and `Ctrl-r` opens an fzf history picker
+that places the chosen command on the prompt without running it. After editing
+`~/.config/fish/config.fish`, open a new shell or run
+`source ~/.config/fish/config.fish`. Fish startup only initializes PATH,
+Pure/Carapace/fzf/zoxide and OrbStack integration; it never starts sync or
+upgrades.
 
-Ghostty's own defaults stay available: `Cmd-k` clears the screen and
-scrollback, `Cmd-j` scrolls to the selection, `Cmd-d`/`Cmd-Shift-d` also split
-right/down, `Cmd-[`/`Cmd-]` cycle splits, `Cmd-1..9` select a tab and
-`Cmd-f` searches the scrollback. List every active binding with
-`ghostty +list-keybinds`. `Cmd-n` creates a split, so open a second window
-from the Ghostty menu.
+Aliases: `l`/`ls` (`eza -a --git`), `c` (`code`), `cl` (`clear`), `py` and
+`python` (the shared Homebrew Python maintained by `mac-sync`), `sv` (activate
+`.venv`), `bare` (Git on the dotfiles repository), `keymap-docs` and `amsc`.
+`z name` jumps with zoxide. `gcp` stages all changes in a normal repository,
+asks for a message and pushes; `bcp` does the same for the dotfiles (see
+**Mac Synchronization**). Both are broad, so check `git status` first. `rm`
+bypasses the Trash; use Finder or macOS's `/usr/bin/trash` for recoverable
+deletion. The shared formulae are listed in `packages.txt`.
 
-Ghostty reads its configuration at launch; `Cmd-Shift-,` reloads it in a
-running Ghostty. Check an edit first with
-`ghostty +validate-config --config-file=$HOME/.config/ghostty/config`.
-
-## fish and Terminal Fundamentals
-
-Fish is the interactive shell. Commands follow this shape:
-
-```text
-program [options] [arguments]
-```
-
-Paths matter:
-
-```text
-~             home directory
-.             current directory
-..            parent directory
-/             filesystem root
-./script      a script in the current directory
-```
-
-Quote paths containing spaces: `nano "My Notes/file.md"`. Press `Tab` for
-completion, `Up` for history, `Ctrl-r` for searchable history, `Ctrl-c` to
-interrupt a running command, and `Ctrl-d` to end an idle shell.
-
-Carapace supplies command completions in interactive Fish shells, including
-Ghostty and VS Code terminals. It is installed through `packages.txt`
-and initialized by `~/.config/fish/config.fish`. Open a new shell after this
-configuration changes, or run `carapace _carapace fish | source` in an existing
-Fish shell to enable it immediately.
-
-`Tab` opens a compact fzf completion picker using Carapace's suggestions and
-descriptions. Type to filter, use the arrow keys to move, and press Enter to
-insert the selection; Escape cancels. `Shift-Tab` opens Fish's native completion
-menu. `Ctrl-r` opens a matching fzf history picker; Enter places the selected
-command on the prompt for review without running it. Both pickers use rounded
-borders and the terminal's purple/cyan palette, keeping the current background
-and foreground in dark and light terminals. No extra Fish plugin is required.
-
-After changing these widgets, open a new Fish pane, or run
-`source ~/.config/fish/config.fish` inside an existing Ghostty or VS Code Fish shell.
-
-### Navigation and inspection
-
-```fish
-pwd                       # print current directory
-z project-name            # jump using zoxide's learned history
-cd ..                     # parent directory
-l                         # eza listing, including hidden files and Git state
-bat file.py                # syntax-highlighted file output
-rg 'text'                  # recursively search file contents
-rg --files                 # list searchable files
-fzf                        # fuzzy-select input paths
-open .                     # open current directory in Finder
-```
-
-`zoxide` learns directories after you visit them. Use `z foo` rather than
-typing a long path. Use `zi` for interactive fuzzy directory selection.
-
-### Filesystem changes
-
-Use Finder or the shell for filesystem changes:
-
-```fish
-mkdir -p path/to/folder
-touch new-file.txt
-cp source destination
-mv old-name new-name
-rm file
-```
-
-`rm` bypasses Trash and is irreversible by default. Inspect paths first;
-use Finder or `trash path` when recoverable deletion is appropriate.
-
-### Pipes and redirection
-
-A pipe sends one command's output to another:
-
-```fish
-rg 'TODO' | fzf
-git log --oneline | head -20
-```
-
-Redirection writes output:
-
-```fish
-command > file       # replace file
-command >> file      # append to file
-command 2> errors    # write error stream
-```
-
-Do not paste destructive pipelines from an agent without understanding each
-stage.
-
-### Processes
-
-```fish
-command &                 # start a background job
-jobs                      # list shell jobs
-fg                        # return latest job to foreground
-ps aux | rg program       # find a process
-kill PID                  # request process termination
-```
-
-Prefer `Ctrl-c` for the foreground process. Do not use `kill -9` unless normal
-termination has failed and data loss is acceptable.
-
-## Installed Command-Line Toolkit
-
-### Friendly aliases
-
-```text
-l / ls     eza -a --git
-cl         clear
-py         Homebrew Python (alias for python)
-python     stable Homebrew Python command maintained by mac-sync
-sv         activate .venv for fish
-```
-
-Use `type <name>` to discover whether a name is an executable, function, or
-alias. Use `<command> --help`, `man <command>`, or `tldr <command>` when
-available.
-
-### ripgrep (`rg`)
-
-```fish
-rg 'needle'
-rg -n 'needle' src
-rg -i 'needle'             # ignore case
-rg -g '*.lua' 'setup'
-rg --hidden 'needle'
-rg --files -g '*.md'
-```
-
-ripgrep respects `.gitignore` by default. Prefer it over `grep -R` and `find`
-for project searches.
-
-### bat and eza
-
-`bat` is a readable `cat` replacement with syntax highlighting and paging.
-`eza` is a readable `ls` replacement. Examples:
-
-```fish
-bat ~/.config/fish/config.fish
-eza -lah --git
-eza --tree --level=2
-```
-
-### jq
-
-`jq` reads and transforms JSON:
-
-```fish
-jq . file.json
-jq '.name' package.json
-command-producing-json | jq '.items[] | {name, id}'
-```
-
-### Git essentials
-
-Always inspect before changing history:
-
-```fish
-git status
-git diff
-git diff --staged
-git log --oneline --decorate --graph -20
-git branch --show-current
-git switch branch-name
-git switch -c new-branch
-git add path
-git commit -m 'Clear imperative subject'
-git pull --ff-only
-git push
-```
-
-`gcp` stages all changes in a normal repository, asks for a commit message, and
-pushes. It is intentionally broad; inspect `git status` and `git diff` first.
-
-Avoid `git reset --hard`, forced pushes, and indiscriminate `git add -A` unless
-their exact consequences are understood.
-
-### GitHub CLI (`gh`)
-
-```fish
-gh status
-gh repo view --web
-gh pr status
-gh pr view
-gh pr checks
-gh issue list
-```
-
-The GitHub CLI operates on the repository in the current directory. Actions
-such as creating PRs, merging, commenting, or closing issues change remote
-state; review the target repository and branch first.
-
-### Python through uv
-
-`python` and `py` use the shared Homebrew interpreter for scripts and editor
-integrations. Install project libraries with uv so each project's dependencies
-stay declared and isolated. Typical commands:
-
-```fish
-uv init
-uv add package-name
-uv add --dev pytest ruff
-uv run python script.py
-uv run pytest
-uv sync
-```
-
-`jupyter lab` opens JupyterLab. Create a `uv` project and add the libraries it needs
-before using notebooks or Python scripts for that project. C and C++ course
-work uses the professor's container rather than shared Mac packages.
-
-Use a project's declared dependencies instead of installing packages globally.
-
-### just: project commands
-
-`just` is a global command runner. A project `justfile` should wrap its existing
-tools. This Mac setup's recipes live in `~/.config/mac-setup/justfile`:
-`just --justfile ~/.config/mac-setup/justfile check` performs read-only
-validation and the `sync` recipe runs `mac-sync --no-pull`. Use that same
-`--justfile` argument with `--list` to see recipes. A Python project could use:
-
-```just
-check:
-    uv run ruff check .
-    uv run pyright
-
-test:
-    uv run pytest
-
-run:
-    uv run python main.py
-```
-
-### Jupytext: opt-in notebook pairs
-
-JupyterLab or VS Code can be the notebook UI. Pair only a chosen notebook with
-a Python script containing `# %%` cell markers:
-
-```fish
-jupytext --set-formats ipynb,py:percent notebook.ipynb
-jupytext --paired-paths notebook.ipynb
-jupytext --sync notebook.py
-```
-
-Edit the `.py` file in VS Code and use Ruff, Pyright, ripgrep, Git diff, or
-coding agents on it. Run `jupytext --sync notebook.py` after script edits.
-JupyterLab's Jupytext extension maintains explicitly paired files when saving
-in the UI. No project-wide pairing rule is set; existing notebooks stay as
-they are. `mac-sync` restores the extension after a JupyterLab upgrade.
+Python projects keep their dependencies in uv (`uv add`, `uv run`, `uv sync`),
+never global installs; `jupyter lab` opens JupyterLab. `just` runs project
+recipes; this setup's recipes live in `~/.config/mac-setup/justfile`
+(`just --justfile ~/.config/mac-setup/justfile check` runs the read-only
+validation suite, `sync` runs `mac-sync --no-pull`, `--list` shows the rest).
+Jupytext pairing is opt-in per notebook
+(`jupytext --set-formats ipynb,py:percent notebook.ipynb`, then
+`jupytext --sync notebook.py` after script edits); `mac-sync` restores
+JupyterLab's Jupytext extension after upgrades.
 
 ### VS Code
 
-VS Code is shared through `apps.tsv` alongside the terminal workspace.
-Its last tracked configuration before retirement was restored from the parent
-of commit `bc45353`, including the existing themes.
-The bare dotfiles repository tracks only
-`~/Library/Application Support/Code/User/settings.json`, `keybindings.json`,
-`tasks.json`,
-`~/.config/sync/vscode-extensions.txt`, and `vscode-disabled-extensions.txt`.
-`sync-maintain` stages these files;
-`mac-sync` installs missing listed extensions on each Mac. Extension binaries,
-credentials, workspace storage, logs, and caches stay local.
+VS Code is a reader: Fausto reads Markdown, PDFs and agent-written code there,
+and agents write and run the code. It is a shared app; the bare repository
+tracks `~/Library/Application Support/Code/User/{settings,keybindings,tasks}.json`
+plus `~/.config/sync/vscode-extensions.txt` and `vscode-disabled-extensions.txt`.
+`mac-sync` installs listed extensions and uninstalls disabled ones on every
+Mac; to bring one back, move its line to `vscode-extensions.txt`. Extension
+binaries, credentials, workspace storage, logs and caches stay local.
 
-VS Code is a reader (2026-12-04): Fausto reads Markdown, PDFs and
-agent-written code there, and agents write and run the code. The shared list
-keeps only the PDF viewer and Remote - SSH (to open a checkout on Studio without
-cloning it). `vscode-disabled-extensions.txt` uninstalls the former Python,
-Pylance, Ruff, Jupyter, Colab, clangd, C/C++ and Dev Containers extensions on
-every Mac; to bring one back, move its line to `vscode-extensions.txt`. AI
-features, telemetry, experiments and Git autofetch are off. Syntax highlighting,
-Markdown preview, notebook viewing (`.ipynb` outputs) and Git diffs are built in.
-Open a project folder with `code path/to/project`; avoid opening the entire home
-or iCloud directory as a workspace.
+The shared list keeps only PDF Preview Dark (PDFs open inside VS Code and
+follow the theme; the toolbar restores original colours) and Remote - SSH (to
+open a checkout on Studio without cloning it). Python, Pylance, Ruff, Jupyter,
+Colab, clangd, C/C++ and Dev Containers are disabled. AI features, telemetry,
+experiments and Git autofetch are off; there is no Vim emulation. Syntax
+highlighting, Markdown preview, notebook viewing and Git diffs are built in.
+Open a project folder, not the whole home or iCloud directory. Generated
+directories and virtual environments are excluded from watching and search.
 
-Generated directories and virtual environments are excluded from file watching
-and search. Git discovery is limited to open editors without parent repository
-scanning.
+Markdown opens as the rendered preview from Explorer, and Finder opens `.md`
+files in VS Code (`~/.config/mac-setup/default-apps.sh`, run by `mac-sync`).
+Use **View: Reopen Editor With... → Text Editor** to edit source. The tracked
+CSS-only extension `fausto.markdown-preview-wrap`
+(`~/.config/sync/vscode-markdown-preview-wrap`) wraps code blocks, long tokens
+and tables; `install-vscode-local.py` packages and installs it during
+`mac-sync`. Reload VS Code after first installation.
 
-Markdown files (`.md` and `.markdown`) open as the built-in rendered preview
-from Explorer, and Finder opens `.md` files in VS Code
-(`~/.config/mac-setup/default-apps.sh`, run by `mac-sync`). Use **View: Reopen
-Editor With... → Text Editor** to edit the source. Git diffs keep the source text. The tracked CSS-only local extension
-`fausto.markdown-preview-wrap` makes preview code blocks, long tokens and tables
-wrap as the pane narrows or window zoom increases. Its source lives under
-`~/.config/sync/vscode-markdown-preview-wrap`; `install-vscode-local.py`
-packages and installs it on each Mac during `mac-sync`. Reload an open VS Code
-window after first installation. This uses the preview's supported extension
-style contribution so the stylesheet is within its allowed resource roots;
-a user stylesheet outside the workspace is blocked. Generated VSIX files and
-installed extension folders remain local.
+For a CPU spike, run `code --status` while it happens, use **Developer: Open
+Process Explorer**, and **Help: Start Extension Bisect** if the extension host
+is responsible.
 
-The Fish login terminal uses the existing prompt, aliases and toolchain PATH.
-Terminal splits inherit the current directory and persistent sessions are
-explicitly enabled. VS Code uses standard editing motions without Vim emulation.
-Run Python through the project's `.venv` (`uv run …` or `sv`) in the terminal.
+### AMSC course container
 
-The clangd and Dev Containers notes below apply only if those extensions are
-reinstalled for hands-on AMSC work. VS Code's clangd uses the `amsc-clangd.sh` bridge. Open
-`~/shared-folder` or one of its project subdirectories in its own VS Code
-window. For these folders the bridge runs Linux clangd in the running AMSC
-container, maps file paths, loads GCC 11.2 and queries its system headers.
-Outside this tree it uses native macOS clangd. If the container is stopped,
-the bridge reports how to start it rather than producing misleading Mac
-compiler diagnostics for Linux code. VS Code's two-worker/no-background-index
-arguments are forwarded.
+C and C++ course work uses the professor's Linux image in OrbStack's `amsc`
+container, not Mac compilers or shared Mac packages. Projects live under
+`~/shared-folder`. The `amsc` alias starts the container and opens the course
+Bash shell in `/shared-folder`. Run library-specific `module load` commands
+before builds; do not compile the Linux course stack with macOS clang.
 
-For direct access to Linux headers, use **Dev Containers: Attach to Running
-Container... → amsc**. The tracked `~/.config/mac-setup/vscode-amsc.json` is
-merged into the local named-container configuration by `vscode-amsc.py` during
-sync. It opens `/shared-folder` as `ubuntu`, installs Linux clangd/C++
-extensions, uses the course Bash startup, and runs clangd with the same GCC
-module environment. Container state, server files and extension binaries stay
-local. OrbStack remains the required local Linux runtime; Dev Containers
-connects to it and does not replace it. A new container needs the helper
-restored with `mac-sync --no-pull` after it is started.
-
-The header discovery includes installed AMSC libraries, not the module state
-of an unrelated interactive shell. Run library-specific `module load` commands
-in the terminal before builds; use a project `compile_commands.json` for exact
-macros, compiler flags and include paths. For CMake, configure inside the
-container with `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`, then point the project
-clangd config at that build directory. Do not compile the Linux course library
-stack with macOS clang.
-
-On Apple Silicon, this Intel course image cannot use GDB's normal local
-`run` command. The verified alternative is Rosetta's remote debug server:
+On Apple Silicon this Intel image cannot use GDB's local `run`. Use Rosetta's
+remote debug server, built with `-g`:
 
 ```sh
 # In the AMSC terminal, after loading GCC and the project's library modules:
 ROSETTA_DEBUGSERVER_PORT=54329 /absolute/linux/path/to/executable
 ```
 
-Build with `-g` for debug symbols. In the attached VS Code window, select
-**AMSC: connect to Rosetta debug server** in Run and Debug, and enter that same
-Linux executable path. The tracked launch template is also available at
-`~/.config/mac-setup/vscode-amsc-launch.json` for a project's `.vscode/launch.json`.
-Direct GDB failed with a register error; the remote connection successfully
-stopped at `main` and inspected `argc`. No runtime restart or security-setting
-changes were needed.
+Optional editor integration, only if the clangd and Dev Containers extensions
+are reinstalled: `amsc-clangd.sh` runs Linux clangd inside the running
+container for `~/shared-folder` (native clangd elsewhere) and reports when the
+container is stopped. **Dev Containers: Attach to Running Container... → amsc**
+uses `~/.config/mac-setup/vscode-amsc.json`, merged locally by `vscode-amsc.py`
+during sync (rerun `mac-sync --no-pull` after creating a new container). For
+exact flags use a project `compile_commands.json` (CMake:
+`-DCMAKE_EXPORT_COMPILE_COMMANDS=ON` inside the container). Select **AMSC:
+connect to Rosetta debug server** in Run and Debug; the launch template is
+`~/.config/mac-setup/vscode-amsc-launch.json`.
 
-For Python notebooks, use your uv project environment:
+### Agents
 
-```sh
-uv sync
-uv add --dev ipykernel
-```
-
-Select the project's `.venv/bin/python` as both Python interpreter and notebook
-kernel. The kernel selection is independent of the editor's interpreter. Use
-`uv add` for dependencies so `pyproject.toml` and `uv.lock` stay authoritative.
-**Tasks: Run Task** offers uv sync, run-current-file, pytest and Ruff check.
-These tasks only run when invoked; pytest/Ruff must be available in the project
-or command environment. Test discovery on save is disabled; configure the
-project's test framework when needed and run discovery/tests manually.
-
-PDF files open inside VS Code using the Marketplace extension PDF Preview Dark.
-Its default colour scheme follows the VS Code theme, which follows macOS
-appearance. The toolbar can restore original colours when needed; dark rendering
-also changes embedded images. Remote PDFs are supported. Sync installs the
-viewer and removes the retired `fausto.preview-pdf` external opener. Reload
-VS Code if asked after extension changes.
-
-Useful built-in tools for reviewing generated code are notebook diffs, Variable
-Explorer/Data Viewer, the Problems panel, tests, debugger watches, selective Git
-staging and separate Git worktrees for concurrent agent changes. Extra Lua/TOML
-extensions are not priorities for the current Python/C++ workload.
-
-#### Terminal tools and optional editor companions
-
-Keep the shared extension list focused on the active Python/C++ workflow.
-The terminal tools do not each need their own editor extension:
-
-| Terminal tools | Existing VS Code companion |
-| --- | --- |
-| Fish, Pure, zoxide, fzf | Fish terminal with the existing prompt and shell integration; Quick Open for editor files |
-| ripgrep, fd, eza, bat | Search, Explorer and source editors |
-| uv, Ruff, Python, Jupyter | Run in the terminal or by agents; VS Code only displays files and notebooks |
-| Git, delta, gh | Built-in source control and visual diffs; keep `gh` for GitHub operations |
-| just | Invoke project recipes in the terminal or define an explicit project task |
-| btop | Keep system monitoring in the terminal |
-
-This optional extension is not installed by the shared manifest:
-
-- [Jupytext Sync](https://marketplace.visualstudio.com/items?itemName=caenrigen.jupytext-sync)
-  (`caenrigen.jupytext-sync`) keeps explicitly paired notebooks and `.py`
-  files synchronized on save. This is useful when Codex edits the text version
-  while the notebook UI shows outputs. It needs Jupytext in the Python
-  environment it selects. The existing CLI workflow remains sufficient for
-  manual sync; the Jupyter extension already runs `# %%` Python cells.
-
-Documentation verified through Context7 `/microsoft/vscode-docs` and
-`/websites/astral_sh_uv`, plus [uv notebooks](https://docs.astral.sh/uv/guides/integration/jupyter/)
-and [OrbStack debugging](https://docs.orbstack.dev/machines/#debugging-with-gdb-lldb).
-
-To diagnose a recurring spike, run `code --status` while it happens and use
-**Developer: Open Process Explorer** to identify the busy process. If the
-extension host is responsible, run **Help: Start Extension Bisect**. Test with
-the actual project before concluding that a previous CPU issue is resolved.
-
-### Codex
-
-The Claude Code desktop app (Code tab) is the entry point for coding agents;
-T3 Code (Nightly) was retired on 2026-11-26, reinstated on 2026-11-27 and
-retired again on 2026-11-28, so its settings and connections are no longer
-shared. The terminal CLI remains installed for direct use and configuration
-diagnostics.
-
-Provide concrete requests: desired outcome, relevant files, constraints, and
-verification. Ask the agent to inspect before editing when the problem is not
-yet understood.
-
-## Common Workflows
-
-### Begin work on a project
-
-```fish
-z project-name
-git status
-code .
-```
-
-### Inspect a change before committing
-
-```fish
-git status
-git diff
-git diff --check
-```
-
-Run the project's tests, stage intentional paths, inspect `git diff --staged`,
-then commit.
-
-### Recover the workspace
-
-Reopen Ghostty; it restores its windows, tabs, splits and directories. Programs
-that were running in them are not restored, so rerun long commands.
-
-### Edit this setup
-
-Use `code ~/.config` and run `keymap-docs` and `keymap-docs --check` after
-keymap changes. Reload Ghostty with `Cmd-Shift-,` after its configuration
-changes.
+The Claude Code desktop app (Code tab) is the main entry point for coding
+agents. Fausto also uses the ChatGPT app and switches between the two, so
+`~/.codex` (`AGENTS.md`, personal skills, `config.toml`) and
+`codex-technical.json`/`.py` stay: they keep MCP and plugin choices consistent
+for both tools. The Codex CLI cask is retired. Give agents a concrete outcome,
+relevant files, constraints and how to verify; ask them to inspect first when
+the problem is not yet understood.
 
 ## Mac Synchronization
 
-### Routine command bundles and startup audit (2026-11-11)
+### Routine commands
 
-The user-facing command family is `mac status`, `mac sync`, `mac save`, and
-`mac update`; the root `~/README.md` has the occasion-to-command table.
-`mac sync` rejects dirty/staged dotfiles, fast-forwards once, then applies the
-checkout. `mac save` reuses `bcp` (capture, apply, keymap validation, staging,
-commit and push); it stages maintained configuration broadly, so review
-unfinished edits first. `mac update` calls the existing updater with `--now`.
-`bare` remains a plain Git alias, and lower-level commands remain available
-for diagnosis. Git pull errors stop the canonical bundle before application.
+`mac help` explains what to run when. The routine family is `mac status`,
+`mac sync`, `mac save` and `mac update`:
 
-All four bundles end with a separate action panel and keep the latest full
-transcript, including that panel, under `~/Library/Logs/mac-routines/`.
-Web-app reminders match an exact URL or the same app name and hostname; launch paths may differ across Macs. Saved launch URLs remain distinct.
+- `mac sync` rejects dirty or staged dotfiles, fast-forwards once, then applies
+  the checkout. Pull errors stop it before application.
+- `mac save` reuses `bcp` (capture, apply, keymap validation, staging, commit
+  and push). It stages maintained configuration broadly, so review unfinished
+  edits first.
+- `mac update` calls `mac-update --now`.
+- `mac status` reports loaded plists (and fails on an unreadable or malformed
+  launchd plist while continuing the other inspections).
 
-`manual-actions.py` repeats detectable missing web apps/TwitchNoSub, pending or
-unapplied extension choices, failed updates and installers needing interaction.
-Existing `bcp`, `mac-sync`, and direct maintenance also print the action list
-when they reach their reporting step; the canonical bundles print it even
-when an earlier step fails. Logs, manifests and credentials remain local except
-for explicitly shared metadata. A successful exit does not erase manual tasks.
+Each bundle ends with an action panel and keeps its latest full transcript
+under `~/Library/Logs/mac-routines/`. `manual-actions.py` lists missing web
+apps and TwitchNoSub, pending extension choices, failed updates and installers
+needing interaction; `bcp`, `mac-sync` and maintenance print it at their
+reporting step, and the bundles print it even after an earlier failure. A
+successful exit does not erase manual tasks. Lower-level commands remain for
+diagnosis.
 
-Pro audit: no crontab; the login/hourly shortcut-data/check agent is loaded and
-last exited 0. The 30-minute app updater is loaded; its last pass recorded five
-fetch failures and five pending updates. A same-environment Raycast fetch
-subsequently succeeded; this does not establish that the other downloads or
-the next scheduled pass succeed. Hammerspoon's login opener is loaded and
-exited 0. The root awake/remote recovery job is loaded but idle; Office licensing
-and OrbStack helpers are on demand. No extension timer is added, and the
-existing automatic job boundaries remain unchanged.
+Background-items metadata in System Settings can list retired apps
+(OmniWM, Vorssaint); an entry is not evidence of a live process. Use
+`mac status` for the loaded plist inventory.
 
-Herdr's login service and `herdr-service.py` were removed with Herdr's
-retirement on 2026-12-04.
+### Manifests and the sync job
 
-The background-items inventory additionally shows enabled Raycast, Task Timer,
-Wispr Flow and Karabiner items, app-owned background tasks and native updaters.
-GoogleUpdater's hourly plist is not loaded and is disallowed; its two empty
-Keystone plist placeholders are inert. Retired OmniWM/Vorssaint registrations
-remain in background-item metadata; an entry is not evidence of a live
-process or installed app. These were not reset wholesale. The exact current
-loaded plist inventory is available with `mac status`; System Settings >
-General > Login Items & Extensions also includes modern app registrations.
-Fish startup initializes PATH, Pure/Carapace/fzf/zoxide and OrbStack shell
-integration; Ghostty opens Fish directly. It does not start sync or upgrades.
+The three Macs share one app manifest, `~/.config/mac-setup/apps.tsv`. Apps
+are shared by default; formulae are shared only when listed in `packages.txt`.
+Per-Mac extras and skip lists live in `~/.config/mac-setup/machines/`; Studio's
+manifests are symlinks to Pro's, so both carry the same extras. The Air is the
+minimal Mac: it uses only the common list, and any managed install there joins
+the common set. `local` is for extra apps and refuses an already shared app;
+`skip` excludes a shared app on one Mac; sharing a formerly local app removes
+its machine rows. Do not promote heavy tools into the common list just to
+match Studio to Pro. Apps installed outside `mac-app` are not enrolled.
 
-### Helium extension choices
+`mac-app` records, commits and pushes app changes. `mac-app remove` deletes the
+row from `apps.tsv`, records it in `retired-apps.tsv`, and runs `mac-sync`
+locally; run `mac-sync` manually on the other Macs to apply it. Ordinary
+manifest edits never uninstall software, and sharing or installing a retired
+app again clears its retirement entry.
 
-`helium-extension add/remove ID` records a timestamped install/removal event,
-exchanges it immediately with the separate `helium-extensions` data branch in
-the private Dotfiles remote, and applies macOS managed policy locally. A Chrome
-Web Store URL is accepted by add/remove; `--name` supplies an optional display
-name. `helium-extension list` is local inspection only. Manual `mac-sync`, and
-therefore both sync/save bundles, exchange and apply the list. Scheduled/check
-runs never do so and never request administrator authorization.
+An existing bundle in `/Applications` or `~/Applications` satisfies its
+manifest entry even if installed outside Homebrew; sync does not adopt or
+reinstall it. Formula checks use one installed-Homebrew inventory, including
+aliases, and install only what is missing. To add a shared formula, add its name
+to `packages.txt`, run `mac-sync --no-pull`, then `bcp`; a plain `brew install`
+stays local and temporary. `mac-sync --nuke` removes temporary top-level
+formulae and orphaned dependencies while keeping those the curated set needs;
+it never touches casks or App Store apps. `mac-sync --timing` (optionally with
+`--quiet`) reports seconds per stage.
 
-Initial enrollment imports this Mac's installed store extensions once and fills
-gaps in the shared set. Existing shared choices, including deletions, take
-precedence over initial imports. Subsequent choices must use add/remove;
-normal UI changes are not silently timestamped at scan time. Unshared UI
-installs are reported by `list`. The later command timestamp wins per ID;
-independent changes merge. Mac clocks must be correct; a stable device ID
-breaks equal-time ties, and a local logical clock prevents backward revisions.
-Offline edits are saved before network access, retried without force-pushing,
-and never change the working dotfiles index/HEAD. Keep the local state under
-`~/Library/Application Support/mac-sync/helium-extensions/` so commands retain
-their identity and pending edits.
+`~/.config/sync/install-agent.sh` also works over SSH without a desktop login,
+loading the hourly agent in the background user domain. Without a desktop
+session, missing App Store apps are deferred rather than hanging on `mas`; log
+in to the desktop and App Store, then rerun `mac-sync`. Retirement over SSH
+moves bundles into unique `~/.Trash/mac-sync-retired.*` folders; if
+administrator rights are needed it uses only cached authorization (`sudo -v`
+beforehand) and scheduled runs never prompt.
 
-Only IDs, display names, timestamps and removal events leave this Mac.
-Browser preferences, cookies, credentials, profile databases, extension code,
-extension settings, pinning and enabled/disabled choices are not transferred.
-TwitchNoSub is an explicitly user-approved manual-install exception; its
-missing installation is highlighted at the end of routine bundles. Built-in
-extensions, themes, PWAs, bookmarks and Dock layout are outside this sync.
+The login/hourly LaunchAgent runs `mac-sync --scheduled --quiet`: it exchanges
+menu-shortcut data and checks local manifests, and never pulls executable
+configuration, installs software or removes retired data. A plain `mac-sync`
+applies the current local checkout; `mac-sync --pull` fetches first and refuses
+while tracked or staged work is dirty. **Security baseline** has the exit codes.
 
-Policy uses bare IDs in `ExtensionInstallForcelist`, so Helium selects its own
-store/proxy URL. Explicit standard Chrome URLs were rejected in the live test
-by Helium's inherited unmanaged-Mac policy filter; that unsuccessful approach
-was replaced. Explicit removals use `ExtensionSettings` with `removed`.
-The helper merges only the managed IDs into the root-owned
-`/Library/Managed Preferences/net.imput.helium.plist`, preserving other policy
-keys and per-extension fields. Changed policy requires ordinary sudo; no
-passwordless rule or resident privileged helper is installed. Helium may need
-its native policy refresh (`helium://policy`, Reload policies) or a relaunch,
-and downloads can take longer. Managed extensions cannot be removed from the
-normal UI; use the command. A policy write alone does not prove installation.
+`sync-maintain` runs the convergence check, regenerates keymap docs and stages
+maintained dotfile paths. Tracked helpers are staged with `git add -u`; new
+helper files need an explicit add so scratch files stay local. `bcp` then asks
+for a commit message and pushes; it stops on maintenance, staging, diff or
+commit failures, and a clean tree still retries a failed push. Run
+`source ~/.config/fish/config.fish` in existing shells after function changes.
 
+To review differences between Macs, compare `machines/*.tsv` and `*.skip`
+(intended installs, not a live inventory) with
+`brew list --formula --installed-on-request` against `packages.txt`, using
+`brew info` for aliases and `brew uses --installed <formula>` for dependents.
+`brew list --cask` shows unlisted cask receipts; a renamed or self-updated app
+can satisfy a manifest under an older token. Ordinary sync does not remove
+extras, and uncommitted dotfile edits block automatic pulls.
 
-The MacBook Air, MacBook Pro, and Mac Studio use one shared app manifest. Apps
-are shared by default; formulae are shared only when intentionally listed in
-`~/.config/mac-setup/packages.txt`. Run an immediate reconciliation with:
+### Machine-specific apps
 
-```fish
-mac-sync
-```
-
-`~/.config/sync/install-agent.sh` also supports installation over SSH without
-a desktop login. It loads the hourly agent in the background user domain when
-no GUI domain exists. Initial sync errors are reported without disabling the
-agent; administrator authorization or App Store sign-in may still be needed.
-Missing App Store apps are deferred without failing the manual sync when no
-desktop session is logged in, rather than launching `mas` and waiting indefinitely. Log in to the
-Mac's desktop and App Store, then rerun `mac-sync` to finish those installs.
-App retirement over SSH moves intact bundles into unique
-`~/.Trash/mac-sync-retired.*` folders without Finder. If permissions require
-administrator rights it uses only cached authorization (`sudo -v` beforehand);
-scheduled runs never prompt. The log reports the recovery path.
-
-An existing app bundle in `/Applications` or `~/Applications` satisfies its
-manifest entry even when installed outside Homebrew. Sync leaves its ownership
-and built-in updater alone; it does not adopt or reinstall it just to create a
-cask record. Quitting an app is not needed for these installation checks.
-Formula checks use one installed Homebrew inventory, including aliases, and
-install only missing packages. Already protected packages are not rewritten.
-The nuke step reuses that same inventory, preserves shared aliases, and also
-removes orphaned dependencies when there are no temporary top-level formulae.
-
-To see which part takes time on either Mac, run:
-
-```fish
-mac-sync --timing
-```
-
-This reports seconds for shortcuts/dotfiles, Homebrew, container configuration,
-retirement, apps, editor settings, and the total. `--quiet --timing` keeps these
-timings visible while suppressing routine progress. Downloads for genuinely
-missing software and network synchronization can still take time.
-
-Install an experimental formula normally with `brew install`; it remains local
-and temporary. Add only frequently used or current-project formulae to
-`packages.txt`, one formula name per line (for example, `carapace`, without
-`brew install`). Run `mac-sync --no-pull` to install it on this Mac, then use
-`bcp` to commit and push the manifest so the other Mac receives it at its next
-sync. A plain `brew install carapace` installs it only on the current Mac.
-
-To remove every temporary top-level formula and any dependency that is no
-longer needed, run:
-
-```fish
-mac-sync --nuke
-```
-
-The C/C++ formulae and shared scientific Python libraries are retired in
-`retired-apps.tsv`. `mac-sync` removes them when no remaining shared formula
-requires them. The professor's container supplies the C/C++ environment;
-Python project dependencies belong in `uv` environments. Ruff, Pyright,
-JupyterLab, Jupytext, and the Homebrew Python interpreter remain available.
-
-The nuke operation does not touch casks or App Store applications. Use
-`mac-app` for applications: shared is the default, `local` records an app for
-one Mac, and `temporary` installs it without recording it.
-
-Install and share an app with one command. Homebrew casks are the default:
-
-```fish
-mac-app firefox
-mac-app share --mas 497799835 Xcode
-mac-app local transmission
-mac-app skip firefox
-mac-app unskip firefox
-mac-app remove firefox
-mac-app remove --mas 497799835
-```
-
-`mac-app` records, commits, and pushes app changes. A LaunchAgent exchanges
-menu-shortcut data and checks local manifests at login and hourly; it never
-pulls executable configuration, installs software, or removes retired data. Per-Mac app lists and skip lists live under
-`~/.config/mac-setup/machines/`. Direct downloads require a checksum-pinned
-installer under `direct/`. `mac-app remove` takes a shared app identifier,
-removes its row from `apps.tsv`, records the exact row in `retired-apps.tsv`,
-and runs `mac-sync` locally. Run `mac-sync` manually on the other Mac to apply
-the removal there. Scheduled checks do not apply retirements. Ordinary manifest
-edits do not uninstall software. Sharing or locally installing a retired app
-again clears its retirement entry.
-
-### Engineering apps and reviewing Mac differences
-
-Keep the engineering tools on the MacBook Pro using its local app manifest:
+Pro (and therefore Studio) keeps Affinity, Blender, ParaView, OpenFOAM v2306,
+UTM and DaVinci Resolve in `machines/fausto-s-macbook-pro.tsv`, never in
+`apps.tsv` or the Air's manifest:
 
 ```fish
 mac-app local paraview ParaView
 mac-app local blender Blender
-brew tap tangency-labs/tap
-brew trust --cask tangency-labs/tap/solidcraft
-mac-app local tangency-labs/tap/solidcraft SolidCraft
 mac-app local --direct openfoam2306 "OpenFOAM v2306"
 ```
 
-Blender, OpenCFD OpenFOAM, and SolidCraft are free and open source;
-none requires a Polimi account or a student licence. SolidCraft's official
-tap needs trust for that cask only. These entries belong exclusively to
-`machines/fausto-s-macbook-pro.tsv` (Studio's manifest links to it, so both
-Macs carry the same extras), never `apps.tsv` or the Air's manifest. QGIS was
-retired on 2026-11-27.
-
-OpenFOAM uses the existing OrbStack engine, not a Homebrew formula. Its
-reviewed `direct/openfoam2306.sh` installer creates `~/.local/bin/openfoam2306`
-and pins the official `opencfd/openfoam-default` Linux arm64 image to
-`sha256:7df8c49ff2f966deb0d8afba54a5deb19befc93ea4346e974f0f13869572c289`.
-Start OrbStack manually before using the launcher. It mounts the current directory at
-`/home/openfoam`, and runs as the current Mac UID/GID so results remain owned
-by the user. Containers are disposable; case files stay in that directory.
-Maintenance only restores the launcher; it never probes OrbStack or checks or
-pulls container images. Running the launcher uses Docker directly, which pulls
-the pinned image if absent and reports an error if the engine is stopped.
-The official entrypoint runs under Bash to preserve its profile's temporary
-arguments; Ubuntu's `/bin/sh` otherwise executes `bash -c` commands twice,
-including once before all solver libraries are configured.
-
-Run `openfoam2306` for an interactive shell, `openfoam2306 -build-info` for
-the exact release, or `openfoam2306 snappyHexMesh -help`. A small solver check
-in a new case directory is reproducible with:
+OpenFOAM uses OrbStack, not a Homebrew formula. Its reviewed
+`direct/openfoam2306.sh` installer creates `~/.local/bin/openfoam2306`, which
+pins the official `opencfd/openfoam-default` arm64 image to
+`sha256:7df8c49ff2f966deb0d8afba54a5deb19befc93ea4346e974f0f13869572c289`,
+mounts the current directory at `/home/openfoam` and runs as the Mac UID/GID.
+It includes `~/.orbstack/bin` so SSH sessions find Docker without Fish startup.
+Start OrbStack first; the launcher pulls the pinned image if absent and errors
+if the engine is stopped. Maintenance only restores the launcher and never
+probes OrbStack or pulls images. The entrypoint runs under Bash because
+Ubuntu's `/bin/sh` would run `bash -c` commands twice. Containers are
+disposable; case files stay in the directory. Try it with:
 
 ```fish
 mkdir -p ~/Documents/OpenFOAM/cavity-check
@@ -991,243 +427,126 @@ cd ~/Documents/OpenFOAM/cavity-check
 openfoam2306 -c 'cp -r "$FOAM_TUTORIALS/incompressible/icoFoam/cavity/cavity/." . && blockMesh && icoFoam && checkMesh'
 ```
 
-The 2026-10-30 installation verified OpenCFD API 2306, patch 0, build
-`_fbf00d6b-20230626`, `snappyHexMesh`, and the 400-cell cavity through time
-0.5 with `Mesh OK`. A case path containing spaces, user-owned persistent
-output, piped stdin, and propagation of exit status 37 also passed. These are
-installation checks, not validation of a project simulation. Blender 5.2.3 LTS
-loaded its default eight-vertex cube in background mode; SolidCraft's official
-tap installed 0.27.1 (newer than the website's displayed 0.22.0).
-One retry immediately after deleting and recreating the same bind directory
-failed during file copying; the final solver check used a fresh directory.
-QGIS 4.2.3 opened, created a valid EPSG:4326 memory layer, and transformed
-(9, 45) to UTM 32N (500000, 4982950.4002). Bare bundled CLI/Python calls warn
-about PROJ data before QGIS initialization; for CLI use, prefix the command
-with `PROJ_DATA=/Applications/QGIS-final-4_2_3.app/Contents/Resources/qgis/proj`.
-The initialized QGIS transform passed without that override. Its DMG matched
-Homebrew's SHA-256 after the slow selected mirror was replaced by `dl1.qgis.org`.
-All 24 existing sync tests and the other `just check` validations passed;
-`mac-sync --no-pull --timing` completed in seven seconds with all four entries.
+`openfoam2306` alone opens a shell; `-build-info` prints the release. For a
+slow manual download, keep the partial file outside Homebrew's cache and add
+the manifest entry only after checksum verification, otherwise scheduled sync
+may start a competing download.
 
-Fusion was subsequently removed with its supplied `Remove Autodesk Fusion`
-app in normal uninstall mode (`--silent --quiet`); `--purge-incomplete` only
-cleans partial installs and does not remove a complete installation. Remaining
-Autodesk support files, preferences, caches, HTTP/WebKit data, temporary IPC
-files, and the `AdskIdentityManager` keychain key were removed separately.
-macOS retained six empty `com.apple.WebKit.*+com.autodesk.*` directories in
-the user's temporary directory: their `sunlnk` flags prevented removal even
-with administrator privileges. Fusion's entry is removed from the Pro's app
-manifest so sync cannot reinstall it. Browser website sessions and online
-Autodesk account data are separate from the removed application.
+### Retired apps and tools
 
-Review `~/.config/mac-setup/machines/*.tsv` and `*.skip` for intentional app
-differences. These describe intended installations, not a live inventory of
-the other Mac. `brew list --formula --installed-on-request` lists explicitly
-installed formulae to compare with `packages.txt`; resolve aliases such as
-`python` with `brew info` and retain dependencies still required by shared
-tools. Use `brew uses --installed <formula>` to inspect dependents. Review
-unlisted cask receipts with `brew list --cask`; a renamed or self-updated app
-can satisfy a manifest while retaining an older cask token. Ordinary sync
-does not remove these extras. Existing uncommitted dotfile edits prevent
-automatic pulls, so local manifest edits are not evidence of the Air's setup.
+`retired-apps.tsv` makes manual `mac-sync` remove an app everywhere and stops
+later syncs from reinstalling it. Named app data is cleaned too; privileged
+helpers need `sudo -v` first, and Full Disk Access may be needed for sandbox
+data. Scheduled checks never remove apps. Retirement keeps user documents
+(PDFs, Obsidian vaults). Lasting notes:
 
-The 2026-10-30 review kept Affinity, Autodesk Fusion, DaVinci Resolve, UTM,
-and ParaView local to the Pro; the Air's local list was empty. Fusion
-2706.1.17 was installed manually and its installer moved to Trash. CodexBar
-was repaired to 0.82.0, launched successfully, and its interrupted upgrade
-backup removed while retaining settings. Unused `libomp` and the older
-`t3-code` receipt were removed, keeping T3 Nightly. `python@3.14` remains a
-Jupytext dependency, not an explicit installation.
+| Retired | What still matters |
+| --- | --- |
+| Codex CLI cask | ChatGPT app and `~/.codex` stay (see **Agents**). The `codex-app` cask is discontinued upstream; ChatGPT replaces it. |
+| T3 Code | Replaced by the Claude Code desktop app and Remote Control. `~/.t3` stays on each Mac for manual deletion after checking `git worktree list` for unpushed work. |
+| Peekaboo | Replaced by the Claude desktop app's computer use. Its MCP entries are in `remove_mcp_servers`; restart agent sessions to refresh tools. |
+| Herdr | Ghostty tabs and splits replace it with the same Cmd/Alt keys. `Ctrl-h`/`Ctrl-l` are backspace and clear again; `Cmd-a` sends a plain Escape. Sync skips a Mac while any Herdr process runs; after `herdr server stop` the next sync removes it. |
+| QGIS, SolidCraft | App and MCP server both retired (`remove_mcp_servers`). |
+| Neovim, VS Code Vim, Lua LS, Tree-sitter CLI | VS Code uses standard editing. |
+| `trash`, `vtsls`, `typescript`, `pyright` formulae | macOS ships `/usr/bin/trash`; editor language servers are no longer needed. |
+| C/C++ formulae, shared scientific Python | The `amsc` container and per-project uv environments replace them. |
+| OmniWM, BetterDisplay, MonitorControl | Hammerspoon and optional `m1ddc` replace them. |
+| Beeper, CodexBar, Obsidian, Spotify, Vorssaint, MagHue, MuPDF, Highlights, Negative, Sioyek, Pi, Zed, Fusion, Safari extension apps (uBlock Origin Lite, Picture-In-Picture, Accelerate) | Removed with their app data; messaging moved to Helium web apps. |
 
-ParaView's first transfer was slow. A manual resume overlapped with hourly
-sync, so the uncontended prefix was recovered and the transfer restarted in
-`~/Library/Caches/ParaView-6.2.0-arm64.dmg.partial`, outside Homebrew's cache.
-For future manual resumes, keep incomplete downloads outside that cache and
-add the app manifest entry only after download and checksum verification;
-otherwise scheduled sync may start a competing writer. Progress and final
-verification are logged to `~/Library/Logs/paraview-install.log`.
-The recovered download matched Homebrew's SHA-256 and installed ParaView
-6.2.0 for arm64. Its bundled `pvpython --no-mpi` processed a Wavelet source
-(9,261 points, 8,000 cells) and exposed `OpenFOAMReader`; no OpenFOAM solver
-was installed. All 24 sync tests and the remaining `just check` validations
-passed, and maintenance completed successfully with Homebrew Python.
+The ChatGPT retirement path, kept for reference, uses a normal cask uninstall
+plus named ChatGPT paths, never Homebrew's broad zap list, which includes
+Codex data. ChatGPT, Claude and Notion are currently shared casks.
 
-The removed `jj` configuration and custom skills are no longer required by
-the maintenance staging script. Maintenance now sets the same Homebrew-first
-PATH as `mac-sync`, avoiding Apple's older Python for helpers using `tomllib`.
+`python3 ~/.config/mac-setup/cleanup-orphan-app-data.py --delete` removes only
+a reviewed list of obsolete app-data folders after checking bundles,
+executables and processes; without `--delete` it archives locally for review.
+It never removes project or document directories. Manual `mac-sync` also sends
+SIGTERM to reviewed orphaned helpers (Wispr's companion, Helium or VS Code
+crash reporters) only after their main app is gone, rechecking user,
+executable, parent PID 1 and app state first. No watcher or timer is added.
 
-MuPDF, Highlights, Negative, and Sioyek are retired on every Mac. The
-idempotent cleanup built into `mac-sync` removes their app bundles,
-formula/cask installations, appearance automation, and app-specific user data.
-It preserves PDF documents. macOS privacy restrictions may require granting
-Full Disk Access to the terminal running `mac-sync` to remove sandbox data.
-For administrator-owned app bundles, run `sudo -v` before `mac-sync`.
+### Helium extension choices
 
-Pi Desktop, the Pi coding agent, and Zed are retired on every Mac.
-`mac-sync` permanently removes their apps, Pi npm packages, settings, MCP
-configuration, credentials, extensions, sessions, logs, and app caches.
+`helium-extension add/remove ID` (a Chrome Web Store URL also works; `--name`
+sets a display name) records a timestamped event, exchanges it immediately
+with the `helium-extensions` data branch of the private Dotfiles remote, and
+applies macOS managed policy locally. `helium-extension list` only inspects.
+Manual `mac-sync`, and therefore the sync/save bundles, exchange and apply the
+list; scheduled runs never do and never request administrator authorization.
 
-`retired-apps.tsv` also records explicit removals. ChatGPT, Claude and Notion are shared
-casks (ChatGPT and Notion were un-retired on 2026-11-24; Notion replaces its Helium web app);
-VS Code is shared. Neovim, VS Code Vim, the Lua language server and
-Tree-sitter CLI were retired on 2026-11-03. The retirement manifest removes
-the formulae on sync; installed Neovim plugins and caches can be moved to Trash.
+The first enrollment imports this Mac's store extensions once; existing shared
+choices, including deletions, take precedence. After that use add/remove: UI
+changes are not timestamped automatically, and `list` reports unshared UI
+installs. The later timestamp wins per ID, so Mac clocks must be correct; a
+stable device ID breaks ties. Offline edits are saved, retried without
+force-pushing, and never touch the dotfiles index or HEAD. Keep local state in
+`~/Library/Application Support/mac-sync/helium-extensions/`.
 
-`sync-maintain` runs the same convergence check, regenerates keymap docs, and
-stages maintained dotfile paths. Tracked sync helpers are staged together with
-`git add -u`; new helper files require an explicit add so local scratch files
-stay local. The old empty inventory/state directory layout is no longer used.
-The Markdown preview extension source is explicitly included in maintenance
-staging. `bcp` then asks for a commit message when changes are staged and pushes.
-It stops on maintenance, staging, diff or commit failures; a clean tree skips
-the commit prompt and still retries a previously failed push. Push/report
-failures return a nonzero status. `bcp` is manual; only `mac-sync` runs at login
-and hourly. Scheduled runs exchange only menu-shortcut data and check local
-application/package drift; incoming code and setup changes require manual
-`mac-sync --pull`. A plain `mac-sync` applies the current local checkout. Run `source ~/.config/fish/config.fish`
-in existing Fish shells to load updated function definitions.
-
-Verification on Pro (2026-11-02): `just --justfile ~/.config/mac-setup/justfile
-check` passed 62 tests plus configuration checks, and `sync-maintain` completed.
-The new tests use temporary Git history to cover bcp failures and clean-tree
-push retries, and verify VSIX contents, unchanged-install skips, CSS updates
-and install failure propagation. Remote deployment remains unverified.
-
-Validation (2026-11-11, Pro): the complete `just check` recipe passed using
-Homebrew's Python-first PATH; Apple's Python cannot run the existing tomllib
-checks. The focused tests cover reverse-order publication, offline merges,
-bootstrap deletion protection, monotonic/tied revisions, policy preservation,
-manual-action persistence, command boundaries and full failure transcripts.
-A disposable Helium 0.21.1.1 / Chromium 157.0.8103.38 profile recognized the
-ID-only force list with status OK and installed all 12 shared store extensions
-through Helium's own proxy. Early 12-second checks were incomplete; later
-bounded checks observed 7 and then 12 installations. Live uninstall was not
-run against the user's profile; explicit removal policy generation is tested
-in isolated fixtures. Herdr's duplicate-start job settled at one successful
-run, preserving its original server. A dirty `mac sync` failed before pulling
-and saved its action panel/transcript. No remote Mac rollout is verified:
-Pro's Tailscale is stopped, Studio's canonical hostname could not resolve,
-and Air's LAN hostname could not resolve. Pro's VPN state was preserved.
-A subsequent full local sync reached the final check in 26 seconds but failed
-because another session added five window bindings without regenerating their
-keymap table. Those unrelated, unfinished changes were preserved.
-Reproduce with `PATH=/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:$PATH
-just --justfile ~/.config/mac-setup/justfile check`, `mac status`, and
-`helium-extension list`. Use `mac sync` on other Macs once reachable; the
-first changed-policy application needs their administrator authorization.
-
-Final reconciliation (2026-11-11): the compact workflow-guide commit and the
-concurrent display-control work were merged without losing either workflow;
-unrelated working edits were preserved. The complete recipe passes 149 tests. Manual application completed successfully in
-11 seconds. Its remaining action list correctly reports the earlier updater
-failures, three interactive installers and three missing web apps. A pre-existing
-retirement bug also surfaced: macOS reads OmniWM's empty plist as `{}` but
-`defaults delete` returns “domain not found.” Cleanup now removes the empty
-retired file directly; missing preferences are already clean, while failures
-to delete real preferences still propagate. The added regression case covers
-all three conditions. Air and Studio remain unreachable; their rollout is pending.
+Only IDs, names, timestamps and removals leave the Mac; profiles, cookies,
+credentials, extension settings and pinning do not. TwitchNoSub is a
+user-approved manual-install exception reported at the end of routine bundles.
+Policy uses bare IDs in `ExtensionInstallForcelist` (explicit Chrome URLs are
+rejected by Helium's unmanaged-Mac filter) and `ExtensionSettings` with
+`removed` for removals. The helper merges only managed IDs into
+`/Library/Managed Preferences/net.imput.helium.plist`, creating the directory
+if needed and keeping other keys. Changed policy needs ordinary sudo; no
+passwordless rule or privileged helper is installed. Helium may need
+`helium://policy` → Reload policies or a relaunch, and managed extensions can
+only be removed with the command. A policy write alone does not prove
+installation.
 
 ### Helium web apps
 
 `~/.config/sync/helium-apps.json` shares Helium web-app names and HTTPS launch
-URLs. It includes Gmail, Slack, SoundCloud, WeBeep, WhatsApp Web, Telegram Web,
-Discord, and Messenger. App bundles, browser registrations, and sign-ins stay local.
+URLs (Gmail, Slack, SoundCloud, WeBeep, WhatsApp Web, Telegram Web, Discord,
+Messenger). App bundles, registrations and sign-ins stay local. Install web
+apps normally in Helium, then run `bcp`; `sync-maintain` captures new apps and
+names, and an app missing on one Mac never deletes it from the list.
 
-Install web apps normally in Helium, then run `bcp` to capture, commit, and push
-their names and URLs. `sync-maintain` also captures and stages this list when
-run on its own. Capture adds apps and updates names; an app missing on one Mac
-never deletes it from the shared list.
-
-The other Mac receives the shared list after a reviewed manual
-`mac-sync --pull`. At the very end of `mac-sync` or `bcp`, each
-missing app gets a reminder in this exact format:
+After a reviewed `mac-sync --pull`, the end of `mac-sync` or `bcp` prints a
+reminder for each missing app:
 
 ```text
 INSTALL Gmail WEB APP
 ```
 
-Open the app's URL from `helium-apps.json` in Helium and install it as a web
-app yourself. On the next run, its reminder disappears. Installed apps are
-matched by launch URL, so a different local app name does not cause a reminder.
-Apps installed in other browsers do not count as Helium apps. When nothing is
-missing, no web-app reminder is printed. Reminders remain visible with
-`mac-sync --quiet`; scheduled runs write them to `~/Library/Logs/mac-sync.log`.
-`sync-maintain` run directly also ends with these reminders; nested maintenance
-inside `bcp` defers them until after the commit and push to avoid duplicates.
-
-Keep `~/.config/sync/helium-apps.py`: maintenance uses `capture` and the final
-reminders use `report`. There is no setup step, configuration profile, automatic
-web-app installation, or automatic web-app removal.
-
-On 2026-11-05, Beeper Desktop was uninstalled from Air, Pro, and Studio and
-added to `retired-apps.tsv`; remaining local Beeper data was moved to Trash.
-The four messaging apps were installed in each Mac's own Helium profile using
-its built-in `PWA.install` / `chrome.management.generateAppForLink` APIs and
-set to standalone windows with `PWA.changeAppUserSettings`. Signatures, native
-registrations, normal local profile paths and Beeper absence were checked;
-all 11 existing web-app sync tests passed on each Mac. Pro required the
-one-time installer in its GUI launchd context after SSH keychain access failed.
-Air's Beeper login item was removed; remote login-item cleanup on Pro timed
-out, so its stale startup-entry removal is unverified. Browser state and
-credentials were not transferred. This was a one-time installation;
-`mac-sync` continues to share URLs and report missing web apps.
+Open that URL in Helium and install it as a web app; the reminder then
+disappears. Apps match by exact URL or by the same name and hostname, so
+launch paths may differ. Apps in other browsers do not count. Reminders stay
+visible with `--quiet`; scheduled runs write them to
+`~/Library/Logs/mac-sync.log`; `bcp` defers them until after the push. Keep
+`helium-apps.py` (`capture`, `report`, `check`). There is no automatic web-app
+installation or removal.
 
 ### macOS App Shortcuts
 
-Edit shortcuts normally in System Settings > Keyboard > Keyboard Shortcuts >
-App Shortcuts, including All Applications. `mac-sync` captures additions,
-changes, and removals on either Mac at login and hourly. Run `mac-sync` on each
-Mac for an immediate exchange. An offline Mac keeps its edits for the next
-successful sync. Apps may need reopening to refresh their menu shortcuts;
-reopen System Settings if its list was already open during sync.
+Edit shortcuts in System Settings > Keyboard > Keyboard Shortcuts > App
+Shortcuts. `mac-sync` captures additions, changes and removals at login and
+hourly; run it for an immediate exchange. Apps may need reopening to refresh
+menus. `~/.config/sync/app-shortcuts.py` syncs only `NSUserKeyEquivalents` and
+the App Shortcuts application list; other shortcut categories, modifier keys
+and Services stay local.
 
-`~/.config/sync/app-shortcuts.py` synchronizes only `NSUserKeyEquivalents` and
-the App Shortcuts application list. Other Keyboard Shortcuts categories,
-modifier keys, keyboard hardware settings, and Services remain local.
-The seed contains the existing Helium and Preview shortcuts and is used only
-when creating the shared data branch; subsequent removals are preserved.
-The old one-way Helium plist enforcement has been removed.
+If macOS refuses changes to `com.apple.universalaccess`, grant the terminal
+running `bcp` (for example Ghostty) Full Disk Access, reopen it and rerun. The
+sync keeps local state and reports failure until then.
 
-If macOS refuses changes to `com.apple.universalaccess`, enable the terminal
-running `bcp` (for example Ghostty) in System Settings > Privacy & Security >
-Full Disk Access, quit and reopen the terminal, then rerun `bcp`. macOS protects
-the App Shortcuts application list separately from the shortcut values. The
-sync retains local state and reports failure until that list can be updated.
-
-Shortcut data is committed and pushed automatically to the separate
-`app-shortcuts` branch in the existing private Dotfiles repository. Its only
-file is `shortcuts.json`; this operation never stages or pushes the working
-dotfiles branch. `~/Library/Application Support/mac-sync/app-shortcuts/`
-holds a local baseline, pending edits, and an independent bare Git transport.
-Keep this local state: it distinguishes an intentional deletion from a Mac
-that has not received a shortcut yet. A newly enrolled Mac imports its local
-shortcuts, while existing shared entries and deletions take precedence.
-Creating a file named `paused` in that local directory pauses shortcut sync
-on that Mac; removing it resumes sync.
-
-Independent menu edits merge. For competing edits to the same application and
-menu title, the later captured edit wins (using timestamps and a stable device
-ID to break ties). Deletions remain recorded so a stale or newly enrolled Mac
-cannot bring them back. Concurrent pushes retry without force-pushing. Network
-failures retain pending edits and leave local shortcuts unchanged. The two
-Macs converge once each has completed a successful sync; this is hourly sync,
-not an immediate live connection.
+Shortcut data is pushed automatically to the separate `app-shortcuts` branch
+(only `shortcuts.json`); this never touches the working dotfiles branch.
+`~/Library/Application Support/mac-sync/app-shortcuts/` holds the baseline,
+pending edits and a bare Git transport; keep it, because it distinguishes a
+deletion from a Mac that has not yet received a shortcut. A file named `paused`
+there pauses sync on that Mac. Independent edits merge; for the same app and
+menu title the later edit wins. Deletions stay recorded, pushes retry without
+force, and offline Macs keep pending edits. Convergence is hourly, not live.
 
 ### Portable app settings
 
 `~/.config/sync/app-preferences.json` shares a reviewed whitelist of interface,
-behavior, and performance preferences for installed apps in the shared app
-manifest. Local-only apps are excluded. `app-preferences.py apply` runs during
-`mac-sync`; `capture` runs before reconciliation during `sync-maintain` so
-changes made in the apps can be staged. Publish those changes with `bcp` from
-any Mac; the other Macs apply them during their next sync. There is no master
-Mac. Unpublished changes do not automatically propagate.
-Run `bcp` after changing a shared preference; apply reviewed incoming values
-on other Macs with `mac-sync --pull`. Fausto selected Raycast and Tailscale (Dock visibility
-only). QuickRecorder, MacWhisper
-and OrbStack preference sharing remain off.
-
-Choose portable preference sharing per app, independently of its installation:
+behavior and performance preferences for shared apps (local-only apps are
+excluded). `app-preferences.py apply` runs during `mac-sync`; `capture` runs in
+`sync-maintain`. Publish with `bcp` from any Mac; there is no master Mac.
+Choose sharing per app:
 
 ```sh
 python3 ~/.config/sync/app-preferences.py list
@@ -1236,163 +555,68 @@ python3 ~/.config/sync/app-preferences.py disable Raycast
 bcp
 ```
 
-Disabling leaves each Mac's current settings intact. These controls apply to
-the reviewed preference profiles below; existing tracked configuration files
-continue to use the dotfiles workflow. Apps may need reopening to load changed
-preferences.
-
-The published shared app entries were reviewed on 2026-11-01 (the T3 Code
-profile was removed on 2026-11-26, restored on 2026-11-27 and removed again on
-2026-11-28):
+Disabling leaves each Mac's current settings intact. Fausto selected Raycast
+and Tailscale (Dock visibility only); QuickRecorder, MacWhisper and OrbStack
+sharing are off. Full plists and databases stay local; Qalculate's numeric and
+formatting preferences are tracked in `~/.config/qalculate/qalc.cfg`.
 
 | Shared app | Settings route and current coverage |
 | --- | --- |
-| Ghostty, Karabiner-Elements, Visual Studio Code | Existing tracked configuration; VS Code's selected extensions are installed during sync. |
-| Codex | Existing reviewed plugin choices and public MCP endpoints; account connections stay local. |
-| QuickRecorder | Encoder, HDR/audio choices, mouse/background and menu/Dock visibility. Recording areas, microphones and save locations stay local. |
-| MacWhisper | App visibility, playback-window behavior and completion sound. Models, recordings, transcripts, microphones and AI credentials stay local. |
-| Raycast | Selected general interface/navigation preferences. Extensions, aliases and command hotkeys need its native export or optional [Pro Cloud Sync](https://manual.raycast.com/cloud-sync). No subscription or cloud-data upload was enabled. |
-| OrbStack | Menu-bar visibility. VM/container data, CPU/RAM limits, networking and device-specific settings stay local. |
-| Tailscale | Dock visibility only. Device identity, routes, exit nodes and connections stay local. |
-| Helium | Menu shortcuts, command-driven store-extension choices and manual-action web-app reminders. Browser profiles, sessions and history stay local. |
-| Wispr Flow | Its [account sync](https://docs.wisprflow.ai/articles/5284722493-sync-flow-across-your-devices) handles supported dictionary, snippet, language and style preferences. Shortcuts, microphones and sounds are per-device. |
-| Anki | Use [AnkiWeb](https://docs.ankiweb.net/manual/syncing) for collections. This is not a full application-preferences sync; local databases are not copied. |
-| WhatsApp Web, Telegram Web, Discord, Messenger | Helium web apps; sign in separately on each Mac. Beeper Desktop is retired. |
-| Microsoft Excel, ProtonVPN | No reviewed portable settings profile yet. Sandboxed/account data and VPN state are excluded. |
-| MySielteID, Solves | No reviewed portable settings interface verified in this audit; app-specific setup remains manual. |
-| GitHub Copilot CLI | Only a first-launch timestamp was present in its config; nothing portable was selected. |
-| SF Mono | Shared font installation; no separate application preferences. |
-| Hammerspoon | Tracked one-desktop maximize/split configuration; Accessibility authorization stays local. |
-
-The Air is the minimal Mac: it uses the common shared app list without local
-extras. Every explicit shared-app uninstall from the Pro or Studio must reach
-the Air through retired-apps.tsv and mac-sync, including MagHue. Retirement
-entries remain published so later syncs cannot reinstall removed apps. The Pro
-and Studio keep their independent machine-specific extras. Choose `mac-app share` or `mac-app local`
-from the Mac where an app is being added. Managed installs on the Air always
-join the common set, including requests for local/temporary installs. Sharing
-a formerly local app removes its duplicate rows from machine manifests.
-`local` is for extra apps and refuses an already shared app; `skip` excludes a
-shared app on one Mac. Do not promote heavy tools into the common list merely
-to match the Studio to the Pro. Apps installed outside `mac-app` are not
-automatically enrolled.
-
-Full application plists and databases stay local.
-The portable Qalculate numeric/formatting preferences in
-`~/.config/qalculate/qalc.cfg` are tracked; calculation histories stay local.
-
-Obsidian, Spotify, Vorssaint, and MagHue are retired on every synced Mac. Their named
-application data and caches are removed during manual sync; privileged helpers need
-administrator authorization (`sudo -v` before `mac-sync`). Scheduled checks
-never remove apps or invoke privileged helpers. Obsidian
-retirement removes app state only; note vaults remain user documents.
-Same-named Safari web apps are preserved and do not block native-app data
-cleanup; Spotify's Safari wrapper is a separate lightweight installation.
-
-The ChatGPT retirement path (kept for reference) uses normal cask uninstall plus named ChatGPT paths, never
-Homebrew's broad zap list, which includes Codex/CUAService data. During Studio
-enrollment the older rule moved 12 such objects to Trash; all 12 were restored
-in place without overwriting files, and a regression test now preserves them.
-
-CodexBar is retired across Macs through `retired-apps.tsv`; its local credentials are not synced.
-
-Ghostty uses a non-blinking default cursor and keeps vsync enabled.
-
-`python3 ~/.config/mac-setup/cleanup-orphan-app-data.py --delete` removes only a reviewed,
-explicitly approved list of obsolete app-data folders after checking app bundles,
-executables and running processes. Existing installations keep their data.
-Discord, GitButler and Tor Browser also require their retirement entries.
-This never removes project or document directories. macOS Full Disk Access may
-be needed for protected folders. Without `--delete`, the script archives data
-locally for review instead of permanently deleting it.
-
-Pro cleanup (2026-11-11): BetterDisplay was zapped/uninstalled and removed from
-managed installs. Mole 1.71.0 reported 1.61 GB across 94 cleanup items. Detailed
-agent-created logs and diagnostic temporary files were subsequently deleted at
-Fausto's request. Beeper's
-updater cache, MonitorControl preferences/web data and empty Fusion directories
-were removed. An active Homebrew upgrade, documents, Trash, editor/browser/agent
-state and Tectonic support files were protected; temporary protections were then
-removed. System cleanup needing sudo was skipped. Apple's `familycircled` cache
-returned permission denied; the protected Obsidian QuickLook container remains.
-The existing 43 sync and five background-cleanup tests passed. Reachability checks
-failed for Studio/Air, so their BetterDisplay retirement remains pending.
-
-Closed-app background policy (2026-11-02): preserve normal background work
-while an app is open, including CodexBar polling and Wispr dictation. Their
-startup behavior stays unchanged. The same cleanup script, called by
-manual `mac-sync`, sends SIGTERM to reviewed orphaned Beeper Contacts
-and crash-report helpers, Wispr's native companion/crash reporter, and Helium
-or VS Code crash reporters only after their main app is absent. It checks the
-current user, exact executable, parent PID 1 and app state again before acting.
-No new watcher runs; leftovers can remain until the next sync. App data is
-preserved and live-app helpers are skipped. Five isolated safety tests cover
-ownership, active apps, process reuse, relaunch, dry runs and inspection failure.
-Pro's stale Vorssaint login item was removed; Beeper's login launch is retained.
-Three dry-run measurements of `cleanup_closed_app_helpers(dry_run=True)` on
-Pro took 24–29 ms wall time and 24–28 ms Python/child CPU time. This adds no
-timer, resident process, sleep assertion or scheduled wake. Battery impact
-has not been measured directly; the existing sync schedule is unchanged.
+| Ghostty, Karabiner-Elements, Visual Studio Code, Hammerspoon | Tracked configuration; privacy permissions stay local. |
+| ChatGPT, Claude Code | `codex-technical.json` (plugin choices, MCP servers) and the Claude desktop profile; account connections stay local. |
+| QuickRecorder | Encoder, HDR/audio, mouse/background and menu/Dock visibility. Recording areas, microphones and save locations stay local. |
+| MacWhisper | App visibility, playback window and completion sound. Models, recordings and credentials stay local. |
+| Raycast | Selected interface/navigation preferences. Extensions, aliases and hotkeys need its native export or [Cloud Sync](https://manual.raycast.com/cloud-sync). |
+| OrbStack | Menu-bar visibility. VM/container data, limits and networking stay local. |
+| Tailscale | Dock visibility only. Identity, routes and connections stay local. |
+| Helium | Menu shortcuts, store-extension choices and web-app reminders. Profiles and history stay local. |
+| Wispr Flow | Its [account sync](https://docs.wisprflow.ai/articles/5284722493-sync-flow-across-your-devices); shortcuts, microphones and sounds are per-device. |
+| Anki | [AnkiWeb](https://docs.ankiweb.net/manual/syncing) for collections. |
+| Excel, ProtonVPN, MySielteID, Solves, GitHub Copilot CLI | No reviewed portable profile. |
 
 ### Codex technical setup
 
-`~/.config/sync/codex-technical.json` tracks
-shared plugin/app choices, public MCP endpoints, the default `high` reasoning
-effort, and `air`/`pro`/`studio` overrides. It never contains credentials.
-`mac-sync` applies this profile; `sync-maintain` captures local on/off changes
-into that Mac's override instead of changing every Mac's defaults.
+`~/.config/sync/codex-technical.json` tracks shared plugin/app choices, MCP
+servers, the default `high` reasoning effort, features and `air`/`pro`/`studio`
+overrides. It never contains credentials. `mac-sync` applies it; `sync-maintain`
+captures local on/off changes into that Mac's override instead of changing
+every Mac's defaults. `codex-technical.py apply` also mirrors the effective MCP
+servers into Claude Code's user scope (see **Claude Code setup**).
 
-PDF, documents, spreadsheets, presentations, visualization and plugin management
-remain enabled. ChatGPT email/Calendar, unused app plugins and rare cloud MCPs
-are disabled in Codex without disconnecting their ChatGPT.com accounts.
-Account-managed plugins can still appear enabled in the inventory: the
-profile also applies Codex per-app `enabled` controls, derived from reviewed
-public `.app.json` connector IDs. Local plugin toggles update these controls
-without changing account installation or authorization. App tools default
-to off, with plugin management enabled. See the [Codex app configuration
-reference](https://learn.chatgpt.com/docs/config-file/config-reference).
-Context7 is enabled by default on all three Macs. Credentials remain machine-local.
-The QGIS server is retired with QGIS (`remove_mcp_servers`). App-specific servers are never
-installed on other Macs by a toggle; missing executables are disabled. The
-retired Exa and ChatGPT-desktop browser/computer-use MCP definitions are removed.
+MCP servers: Context7 is shared and on for all Macs. Playwright is configured
+per Mac under `machines`: on for Pro and Studio, running pinned
+`@playwright/mcp@0.0.86` through `/opt/homebrew/bin/npx` with Helium as the
+browser, and off on Air. Other shared remote endpoints are defined but off.
+Retired servers (QGIS, SolidCraft, Peekaboo, Exa and others) are listed in
+`remove_mcp_servers`, so `apply` drops them from both tools. App-specific
+servers are never installed on other Macs by a toggle; missing executables are
+disabled.
 
-Change a managed tool on just the current Mac, then review/publish the profile
-with the usual dotfiles workflow:
+Document, spreadsheet, presentation, visualization and plugin-management
+plugins stay enabled. ChatGPT email/Calendar, unused app plugins and rare
+cloud MCPs are disabled without disconnecting their ChatGPT.com accounts. The
+profile also sets per-app `enabled` controls from reviewed public connector
+IDs, since account-managed plugins can otherwise appear enabled; app tools
+default to off. See the [configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference).
+
+Change a tool on just this Mac, then publish with the usual workflow:
 
 ```sh
 python3 ~/.config/sync/codex-technical.py set-mcp context7 on
 python3 ~/.config/sync/codex-technical.py set-plugin gmail@openai-curated-remote off
+python3 ~/.config/sync/codex-technical.py set-feature computer_use off
 python3 ~/.config/sync/codex-technical.py apply
 ```
 
-Edit the shared entries in the JSON deliberately when changing defaults for
-all Macs. Local MCP headers, OAuth state, other settings and unreviewed local
-server definitions remain local. API keys and account connections are never
-copied between Macs or committed. Disabled tools retain their local credentials.
-A local stdio server remains authoritative over a same-named shared remote
-endpoint. New local command definitions require explicit review before tracking.
-
-Artifact skills such as PDF are installed and updated by their Codex plugins,
-not copied through Git; Codex can load them when a matching task needs them.
-
-Run `python3 ~/.config/sync/codex-technical.py restore-plugins` only when
-missing enabled plugins need installation; disabled plugins are skipped.
-Caches, conversations, full Codex configuration, account state and trusted
-project paths remain untracked. Models and existing thread selections stay
-local; the shared reasoning effort is a default, not an override of an
-explicit thread choice. The new profile tests cover isolated toggles,
-credential preservation, retired definitions, missing app executables and
-idempotent application; all 41 sync tests passed on Air on 2026-11-02.
-QGIS MCP 0.15.2 initialized, listed 125 tools and read a blank EPSG:4326
-project with zero layers while QGIS was open on Pro. Calls with its GUI
-bridge closed failed with connection refused; that is an app prerequisite,
-not missing Codex authentication. No project edits were made.
-Final checks also passed 41 sync tests on Pro and 37 on Studio; their older
-repository baselines contain different test populations. Studio's Codex CLI
-was upgraded from 0.147.0 to the same 0.166.0 used on Air and Pro. The old
-CLI lacked `--print-startup-config`; effective settings were verified through
-`config/read` under strict configuration validation before the upgrade.
-The shared profile was verified across all three Macs; the custom handoff skill is retired.
+Edit the shared JSON entries deliberately to change defaults for all Macs. MCP
+headers, OAuth state, API keys and unreviewed local servers stay local and are
+never committed; disabled tools keep their credentials. A local stdio server
+overrides a same-named shared remote endpoint, and new local command
+definitions need review before tracking. `codex-technical.py restore-plugins`
+installs missing enabled plugins only. Plugin-provided skills (such as PDF) are
+installed by their plugins, not Git. Caches, conversations, account state,
+models, thread choices and trusted project paths stay untracked; the shared
+reasoning effort is a default, not an override.
 
 ### New Mac
 
@@ -1411,11 +635,8 @@ The shared profile was verified across all three Macs; the custom handoff skill 
 5. Open Ghostty and verify that it starts Fish, and that `Cmd-t` and `Cmd-b`
    open a tab and a split.
 6. Handle manual sign-ins, licenses, App Store authentication, and macOS
-   privacy permissions.
-
-Ghostty's saved window state is machine-local; only `~/.config/ghostty/config`
-and its themes belong in dotfiles. The superseded Herdr, tmux, skhd, yabai, and
-Micro configurations have been removed.
+   privacy permissions (Hammerspoon Accessibility, Full Disk Access for the
+   terminal when sync asks).
 
 ## Machine operating reference
 
@@ -1484,10 +705,10 @@ preferences live in `~/.codex/AGENTS.md`. Commands and inventory are in
 
 ### Project placement and handoff
 
-Since 2026-11-24 Studio is not the default (its Wi-Fi was weak): work stays on
-the session's Mac and Fausto sends work to another Mac explicitly, by picking
-its SSH connection in the app's New session picker. Agents may suggest Studio
-for long runs. When work is placed on Studio, check capacity, active jobs and
+Studio is not the default (its Wi-Fi was weak): work stays on the session's
+Mac and Fausto sends work to another Mac explicitly, by picking its SSH
+connection in the app's New session picker. Agents may suggest Studio for long
+runs. When work is placed on Studio, check capacity, active jobs and
 repository state, and continue the existing Studio session for the same task;
 start a new one only on request.
 
@@ -1501,50 +722,51 @@ Preserve scientific evidence and provisional-result labels.
 
 ### Claude Code setup
 
-Claude Code is used through its desktop app (Code tab) and shares Codex's workflow:
-`~/.claude/CLAUDE.md` imports `~/.codex/AGENTS.md` and adds Claude-only
-model, effort and context rules. Personal skills stay canonical in
+Claude Code is used through its desktop app (Code tab) and shares the Codex
+workflow files: `~/.claude/CLAUDE.md` imports `~/.codex/AGENTS.md` and adds
+Claude-only model, effort and context rules. Personal skills stay canonical in
 `~/.codex/skills`; `~/.claude/skills/NAME` are tracked relative symlinks, and
 `mac-sync` links newly added skills and removes links to retired ones.
 Claude-managed entries there (`synced`, `.trash`) stay local.
 
 `~/.claude/settings.json` sets Opus at medium effort and, through
 `CLAUDE_CODE_SUBAGENT_MODEL`/`CLAUDE_CODE_SUBAGENT_EFFORT`, the same default for
-subagents; an agent's own `model`/`effort` frontmatter wins over these
-(verified in Claude Code 2.1.329). `~/.claude/agents/Explore.md` replaces the
-built-in Explore with read-only Haiku at low effort; `reviewer.md` is a
-read-only Opus reviewer at high effort. A model chosen for a session
-overrides the settings default. Credentials, sessions, projects and caches
-under `~/.claude` stay untracked.
+subagents; an agent's own `model`/`effort` frontmatter wins over these.
+`~/.claude/agents/Explore.md` replaces the built-in Explore with read-only Haiku
+at low effort; `reviewer.md` is a read-only Opus reviewer at high effort. A
+model chosen for a session overrides the settings default. Credentials,
+sessions, projects and caches under `~/.claude` stay untracked, and `sandbox`
+in `settings.json` is not shared.
 
 Claude Code, the Claude desktop app and ChatGPT are shared Homebrew casks
 (`claude-code`, `claude`, `chatgpt`); remove any native Claude Code install
 (`~/.local/bin/claude`, `~/.local/share/claude`) so `/opt/homebrew/bin/claude`
-is the only one on PATH. `codex-technical.py apply` also mirrors the Codex MCP
-servers effective on this Mac into Claude Code's user scope (`claude mcp
-add-json --scope user`); only servers named in `codex-technical.json` are
-managed; a local stdio override, headers, bearer-token variable or env are
-copied into machine-local `~/.claude.json`, never into the snapshot. Gmail, Calendar and Notion reach Claude as claude.ai connectors.
+is the only one on PATH. `codex-technical.py apply` mirrors the MCP servers
+effective on this Mac into Claude Code's user scope (`claude mcp add-json
+--scope user`). Only servers named in `codex-technical.json` are managed; a
+local stdio override, headers, bearer-token variable or env go into
+machine-local `~/.claude.json`, never into the snapshot. Gmail, Calendar and
+Notion reach Claude as claude.ai connectors.
 
 The Claude desktop app's portable settings live in `app-preferences.json`
 (`claudeDesktopPreferences`, `claudeSshConnections`): Remote Control connects
-new sessions and excludes no folders; "stay reachable" is off because it holds
-the app's idle-sleep block even with no agent running, so every Mac's Code
-sessions appear in the other Macs' sidebars while their Mac is awake. Each Mac
-gets the other two as SSH connections in the New session picker (added, never
-removed). `app-preferences.py apply` writes them only while the app is closed;
-otherwise it reports them as deferred. Sessions already running keep their own
-Remote Control switch. Accounts, sessions, folder grants and window state stay
-local. `sandbox` in `~/.claude/settings.json` is not shared.
+new sessions and excludes no folders, so every Mac's Code sessions appear in
+the other Macs' sidebars while their Mac is awake. "Stay reachable" is off
+because it holds the app's idle-sleep block even with no agent running. Each
+Mac gets the other two as SSH connections in the New session picker (added,
+never removed). `app-preferences.py apply` writes them only while the app is
+closed and otherwise reports them as deferred. Running sessions keep their own
+Remote Control switch; accounts, sessions, folder grants and window state stay
+local.
 
 Desktop control: Codex computer use (`features.computer_use` and the
 `computer-use@openai-bundled` plugin) is on for all Macs; `mac-sync` applies
 the setting and `codex-technical.py restore-plugins` installs the plugin.
 Claude Code's built-in computer use loads only in interactive CLI sessions; in
 SDK-driven sessions it is not set up, and its standalone `--computer-use-mcp`
-server refuses app grants ("not wired to a session"), verified with 2.1.329.
-The desktop app's computer use stays inside the Claude app. Use desktop
-control only when no CLI or app MCP covers the task.
+server refuses app grants ("not wired to a session"). The desktop app's
+computer use stays inside the Claude app. Use desktop control only when no CLI
+or app MCP covers the task.
 
 ## Agent Contract
 
@@ -1553,7 +775,8 @@ Agents working on this setup must follow these rules:
 1. Read the short global preferences, this contract and the relevant manual
    sections before changing this setup; do not load unrelated history.
 2. Use the bare dotfiles repository; do not recreate tracked configuration.
-3. Use VS Code for editing and Ghostty tabs and splits for terminal work.
+3. Use VS Code to read and review (it runs no language servers) and Ghostty
+   tabs and splits for terminal work; agents write and run the code.
 4. Keep this as the only Markdown file under `~/.config`. Update it instead of
    adding repository-specific agent or README files.
 5. Do not sync secrets, tokens, browser profiles, histories, caches, keychains,
@@ -1604,12 +827,8 @@ and maintenance script, then report missing manual sign-ins and permissions.
 
 For personal skill edits, run
 `uv run --no-project --with pyyaml python ~/.codex/skills/.system/skill-creator/scripts/quick_validate.py ~/.codex/skills/NAME`
-for each changed personal skill. The explicit list is in `maintain.sh`.
-Validation (2026-11-10): former workflow skill validation, five bcp tests,
-keymap consistency, shell syntax and whitespace checks passed.
-Maintenance stages the explicitly listed personal skills; managed
-skills and plugin caches remain untracked. The former `fausto-workflow` skill
-is replaced by `fausto-mac-setup`. `sol-loop` is not required by this setup.
+for each changed personal skill. Maintenance stages the personal skills listed
+explicitly in `maintain.sh`; managed skills and plugin caches stay untracked.
 
 Use these after changing the setup:
 
@@ -1632,378 +851,80 @@ ghostty +validate-config --config-file=$HOME/.config/ghostty/config
 fish --no-execute ~/.config/fish/config.fish
 ```
 
+The full suite needs Homebrew's Python first on PATH (Apple's Python cannot run
+the `tomllib` checks):
+`PATH=/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:$PATH just --justfile ~/.config/mac-setup/justfile check`.
+
 Some health output is informational. Report exact failures instead of hiding
 them. Keep the setup small: add a plugin or tool only when it removes recurring
 friction that existing tools cannot solve clearly.
 
-The custom `research-handoff` skill is retired on all Macs. After `bare pull`,
-run `python3 ~/.config/sync/codex-technical.py apply` to remove the local copy.
-The OpenAI-provided PDF plugin remains enabled.
+The custom `research-handoff` skill is retired on all Macs; after `bare pull`,
+`python3 ~/.config/sync/codex-technical.py apply` removes a local copy.
 
-## Security baseline (2026-11-05)
+## Security baseline
 
-The login/hourly job runs `mac-sync --scheduled --quiet`: the existing reviewed
-shortcut helper exchanges JSON data on its separate Git branch, then a local
-manifest check reports missing applications/packages. It does not fetch or
-execute incoming dotfiles, install apps/extensions, rewrite app preferences,
-or delete retired data. Diagnostic state in `~/.local/state/mac-sync/check.json`
-suppresses repeated unchanged reports. `mac-sync --check` checks without even
-exchanging shortcut data. Manual checks return 1 for manifest drift; scheduled
-checks report drift without failing the job. Exit 2 means an execution error.
-A plain `mac-sync` applies the current checkout without pulling; `--pull` is
-explicit and still refuses incoming changes while tracked/staged work is dirty.
-The separate approved `mac-update` app updater retains its existing policy.
+The scheduled `mac-sync --scheduled --quiet` job exchanges shortcut JSON on
+its separate branch, then checks local manifests for missing apps and
+packages. It does not fetch or execute incoming dotfiles, install apps or
+extensions, rewrite app preferences or delete retired data.
+`~/.local/state/mac-sync/check.json` suppresses repeated unchanged reports.
+`mac-sync --check` checks without even exchanging shortcut data. Manual checks
+return 1 for manifest drift; scheduled checks report drift without failing.
+Exit 2 means an execution error. A plain `mac-sync` applies the current
+checkout without pulling; `--pull` is explicit and refuses incoming changes
+while tracked or staged work is dirty. `mac-update` keeps its own policy.
 
 `python3 ~/.config/mac-setup/security-baseline.py user` restricts known
-credential files to 0600. Its explicit `system` mode requires
-sudo, validates/removes the obsolete Vorssaint sudo rule, protects Studio's
-existing daemon directory without restarting Tailscale, enables the firewall
-with SSH/Tailscale exceptions, and removes the dormant Public Folder SMB
-share and guest access. It installs no daemon or passwordless sudo permission.
-The archived sudo rule is root-only in `/var/db/com.fausto.mac-security/`.
-FileVault enrollment/recovery is machine-local; no keys or credentials belong
-in this repository. Fausto explicitly declined Time Machine and additional cross-Mac copies.
-GitHub/iCloud remain the selected recovery routes; loss of local-only work
-is accepted. Only committed and pushed content is recoverable from GitHub.
+credential files to 0600. Its explicit `system` mode requires sudo; it removes
+the obsolete Vorssaint sudo rule (archived root-only in
+`/var/db/com.fausto.mac-security/`), protects Studio's daemon directory without
+restarting Tailscale, enables the firewall with SSH/Tailscale exceptions, and
+removes the Public Folder SMB share and guest access. It installs no daemon or
+passwordless sudo permission. FileVault enrollment and recovery are
+machine-local. Fausto declined Time Machine and extra cross-Mac copies:
+GitHub and iCloud are the recovery routes, only pushed content is recoverable
+from GitHub, and loss of local-only work is accepted.
 
-Verify with `python3 ~/.config/sync/test-sync-check.py`, the existing sync
-tests, `mac-sync --check`, `fdesetup status`, and the firewall/ownership checks.
+Verify with `python3 ~/.config/sync/test-sync-check.py`, the sync tests,
+`mac-sync --check`, `fdesetup status`, and the firewall/ownership checks.
 
-Safari extension apps uBlock Origin Lite, Picture-In-Picture, and Accelerate are retired across Macs via `retired-apps.tsv` and `mac-sync`.
+### Studio worker setup
 
-### Studio worker setup (2026-11-16)
+Studio is an always-on worker. Its `machines/mac-studio.{tsv,skip}` link to
+Pro's manifests; the Air stays minimal. Repositories live in `~/Developer`;
+review Studio's actual checkout through VS Code Remote - SSH or published
+branches rather than syncing live repositories through cloud folders.
+`~/README.md` (**Studio worker**) covers worktrees and review.
 
-Studio's `machines/mac-studio.{tsv,skip}` link to Pro's curated manifests so
-future manifest changes apply to both. Air remains minimal. Remote SSH is a
-shared VS Code extension; Studio T3 defaults to worktrees from origin. Repos
-belong in `~/Developer`; T3 owns worktree paths and its machine-local database.
-Do not sync live repositories or T3 databases through cloud folders. Review
-Studio's actual worktree through VS Code Remote SSH rather than pulling an
-uncommitted agent result into a separate laptop clone.
-
-User approved removing Studio apps outside shared/Pro manifests. Claude,
-Chrome, Itsycal and Yaak were removed via Homebrew without zap; MATLAB, Xcode,
-Send to Kindle and CountUp were moved to Trash, preserving user data. Command
-Line Tools remain selected. Computer-use plugin enabled only on Studio;
-QGIS MCP 0.15.2 source and GUI plugin copied from Pro without credentials,
-with a fresh environment from its frozen lock. GUI availability/permissions
-and a live QGIS round trip still require verification. Plugin inventory
-restoration timed out after 30 seconds; no repeated authentication attempts.
-
-`mac status` now reports an unreadable/malformed launchd plist, continues
-remaining inspections, and returns failure. Seven command tests pass,
-including an unreadable-plist regression fixture.
-
-References: https://github.com/pingdotgg/t3code/blob/main/docs/user/remote-access.md
-and https://github.com/pingdotgg/t3code/blob/main/docs/user/background-service.md;
-VS Code https://code.visualstudio.com/docs/remote/ssh. Upstream docs may advance
-beyond installed T3 0.1.10-nightly.20261116.4774; installed CLI help was checked.
-
-Unattended Studio requirement: keep Tailscale connected continuously; Pro/Air
-use manual VPN on eduroam in Milan. Studio has two Tailscale identities on the
-same physical Mac (hardware UUID hash and host key matched); preserve canonical
-`studio` at 100.95.1.50. GUI identity is `mac-studio` at 100.122.117.87.
-`sudo /usr/bin/python3 ~/.config/mac-setup/studio-worker-setup.py` explicitly
-sets KeepAlive/10s throttling on the existing root Tailscale daemon, enables it,
-and preserves sleep=0/autorestart=1. No polling maintenance job is added.
-Initial bootstrap failed while the launchd label was disabled; enabling it
-before bootstrap fixed the failure. Loaded daemon and canonical SSH passed
-following reload; reboot/power-loss recovery was not physically tested.
-
-T3 service installed and Connect account approved, but Connect's reachability
-check failed: the desktop-owned server has not applied the link. The installed
-service waits for that server to stop. Finish with a controlled T3 desktop
-quit/reopen or service handoff when active turns can stop; rerun
-`~/.t3/bin/t3 connect status`. Do not interpret signed-in status as reachability.
-
-Final installation checks: shared+Pro app/package manifest check passed.
-Blender, ParaView, QGIS and SolidCraft installed; OpenFOAM launcher installed.
-Temporary formulae were unmarked and autoremoved with Homebrew retaining
-required dependencies. QGIS MCP imports with the existing uv-managed Python
-3.13.14 (independent of Homebrew cleanup); an attempted 3.15 dependency build
-was stopped before installation and replaced with frozen-lock 3.13 wheels.
-OpenFOAM's initial runtime check failed because OrbStack had not provisioned
-Docker. This is separate from installation of the pinned launcher.
-
-Helium policy first failed because `/Library/Managed Preferences` was absent.
-The helper now creates the parent directory; eleven extension tests passed,
-including this fresh-Mac case. Policy application then passed; seven browser
-extension downloads and manual web apps/TwitchNoSub still need browser checks.
-Total targeted checks: 43 sync, 7 command, 5 drift-check, 4 manual-action,
-3 VS Code and 11 extension tests passed (73 across separate suites).
-Pro received commit 2411705 with its unrelated VS Code edit preserved and
-Remote SSH installed. Air's Tailscale probe timed out and LAN did not resolve.
-QGIS MCP initialized and listed 125 tools on Studio. GUI bridge was not
-listening at that point; tool enumeration does not establish a live app call.
-OrbStack finished first startup and reported its Docker engine ready. The
-OpenFOAM launcher now includes `~/.orbstack/bin` so noninteractive T3/SSH
-commands can find OrbStack's Docker without fish startup.
-QGIS 4.2.3 GUI failed on launch twice with EXC_BREAKPOINT in
-`QImage::toCGImage → CGColorSpaceGetType` while creating a native menu icon.
-This matches the upstream crash family in
-https://github.com/qgis/QGIS/issues/67981; it is an inference from matching
-frames, not a proven root cause. GUI bridge remains unavailable. No bundled
-Qt binaries, app signature or global color settings were modified.
-T3 Connect final check: link pending server startup, relay not provisioned.
-A desktop restart/service handoff is still required; account approval passed.
-OpenFOAM live startup passed after image download: API 2306, patch 0,
-build `_fbf00d6b-20230626`; the pinned digest matched. Final `mac-sync` completed
-and manifest drift check passed. FileVault is ON: normal SSH/T3 availability
-after a power-loss reboot requires preboot unlock; no auto-login or encryption
-change was made. Computer use is enabled in Studio's profile but not validated:
-current session lacks its runtime tools and screen capture failed earlier.
-User decision: preserve FileVault encryption and accept/document the preboot
-unlock limitation. Do not disable encryption or enable automatic login to
-hide it. Studio Tailscale remains continuously connected; laptop VPN stays
-manual. Reboot/power-loss recovery to an available T3 desktop is not promised.
-
-Cloned Pro's four GitHub origins into Studio `~/Developer` and registered them
-with `t3 project add` (no extra threads): PDE_Lora `acc2fe9`, course Monte Carlo
-`18d56cf`, Inverse-Heat-Problem `ab7a67b`, Drone-Digi-Twin `1682593`.
-These are published repository snapshots, not copies of Pro's working trees;
-Drone-Digi-Twin had uncommitted work on Pro, which was preserved there.
-Computer-use selection now enables Codex's JavaScript runtime (`features.js_repl`)
-without changing it on Macs where that plugin is off. Updated sync suite:
-44 tests passed, including the machine-specific runtime dependency (74 total
-across the targeted suites). Actual computer-use permission/UI validation is
-still pending a fresh session. Removed the extra uv-managed Python 3.14
-download used during setup; QGIS MCP uses existing uv-managed 3.13.
-
-Post-restart smoke check (2026-11-16): T3 Connect now passes with a provisioned
-link and connected QUIC tunnel, superseding the pending-link result above.
-A separate fresh T3 thread verified canonical SSH, connected Tailscale,
-manifest drift and all four repository HEADs. Desktop still owns the server;
-the installed user service waits for that owner to stop, so service takeover
-has not been observed. Computer-use plugin/skill is present but its required
-`node_repl` runtime is unavailable (`TypeError: tools.node_repl is not a
-function`); no UI/permission test completed. QGIS crash is accepted pending
-an upstream update and was not retested. Helium web apps are optional website
-shortcuts from the shared manifest, not prerequisites for T3 or project work.
-
-### Studio travel access (2026-11-16)
-
-Disconnected and quit Studio's duplicate GUI Tailscale client, using verified
-LAN SSH for recovery. Canonical `studio` at 100.95.1.50 then passed SSH, Screen
-Sharing port 5900 and T3 port 3773; T3 Connect retained four QUIC connections.
-User confirmed Screen Sharing. The obsolete GUI node remains in the Tailscale
-admin inventory; no deletion was performed. Studio must keep its system daemon
-connected, without reconnecting the competing GUI identity.
-
-User connected Studio in Pro's T3 environment settings. Saved route lists are
-preferred first. Recommendation: Tailscale, LAN when present, T3 Connect, and
-Air's existing SSH route last. T3 Connect works over the internet without the
-laptop VPN; Air's SSH alias still traverses Tailscale. Route ordering and labels
-remain machine-local and user-operated; the supplied screenshot had T3 Connect
-first. Air is powered off and its routes/rollout were not live-tested.
-
-### SSH cleanup (2026-11-16)
-
-Audited Pro and Studio without reading or transferring private keys. Pro had
-five redundant Studio known_hosts lines (`mac-studio` ×3, `studio`, and old LAN
-IP 192.168.1.10); their fingerprints matched the current Studio host. Removed
-those lines while retaining canonical `studio.tailed8082.ts.net` trust. Before
-images and known_hosts.old are archived locally under
-`~/.local/state/ssh-cleanup/20261116-154208` on both Macs, outside Git. Studio's
-canonical Pro/Studio host records match current ED25519/RSA/ECDSA public keys;
-its Air records and both authorized_keys files remain intact. Neither Mac has
-an extra unused login-key file. Pro and Studio advertise the same login public
-fingerprint; separating their identities requires a distinct rotation, not
-blind deletion of a working authorization.
-
-Shared SSH config now pins canonical Studio trust with HostKeyAlias and adds
-`studio-ts` and `studio-lan` (`studio.local`). Verified Pro → Studio via both
-Tailscale and LAN, Studio → Pro via both existing routes, and `ssh -G` confirms
-strict checking and the expected identity. Air remains offline/unverified.
-T3's existing direct Tailscale, LAN, Connect and SSH routes are sufficient;
-no additional tunnel service or recurring job was installed. An SSH LAN route
-would duplicate the existing LAN network path and is optional rather than a
-travel requirement. Existing user-managed T3 routes were not edited.
-
-### Physical privacy versus agent desktop access (2026-11-16)
-
-User wants Studio to stay awake, online and usable from T3 on Pro/Air, ideally
-with the physical screen/input protected while agents retain desktop access.
-This is separate from ordinary coding work, which does not require GUI unlock.
-The normal macOS locked session refused Peekaboo capture during a live check.
-After the authorized UI changes, effective readback reports `screenLock is off`
-and display/system sleep both 0; FileVault remains ON. The popup initially
-continued to show Immediately, so the later effective readback supersedes that
-intermediate observation. These are Studio-only settings, not laptop defaults.
-The user subsequently declined Apple Remote Desktop and a VM, and accepted
-an unlocked desktop. FileVault remains enabled; a full reboot still needs
-preboot unlock before normal unattended access returns.
-
-Apple Remote Desktop's remote Lock Screen blocks local keyboard/mouse input
-while remote administration remains possible. High Performance Screen Sharing blanks physical displays
-while connected, but it is session-dependent and is not proof of unattended
-privacy after the viewing laptop disconnects.  No new remote-control app, virtual
-machine, private API, screen curtain or lock bypass was installed/configured.
-Pro's Tailscale SSH probe timed out during this check. Tailscale key-expiry
-changes and the rest of the unattended UI checklist remain uncompleted.
-Sources: https://support.apple.com/en-gb/guide/remote-desktop/apd37d6089c/mac
-and https://support.apple.com/en-gu/guide/mac-help/mchl1883115d/mac.
-
-### Studio idle power and wake-on-agent limitation (2026-11-16)
-
-User wants sleep while idle and activation when an agent is sent from Pro/Air,
-but confirms there is no other always-on device at Studio's location. A
-fully sleeping Studio cannot receive its own Tailscale/T3 wake request. True
-sleep-on-demand needs an independent awake local wake sender and a verified
-Mac wake path; neither exists. Keep the existing system sleep=0 so the worker
-remains reachable. Turning off the external monitor is compatible with that
-choice. An awake idle computer can reduce CPU activity, but this session did
-not measure electrical consumption or validate a particular wattage.
-
-No sleep settings were changed in this follow-up. Readback remains system
-sleep=0, displaysleep=0, wake-for-network=1 and screenLock off. A proposed
-display-sleep/resume test could not proceed: Peekaboo refused capture because
-it detected a locked GUI session, despite password-after-sleep being off.
-IORegistry reported IOConsoleLocked=false but the console user's
-CGSSessionScreenIsLocked=true. Ordinary five-second user-activity assertion
-did not clear this; no authentication bypass or vendor modification was used.
-Therefore password-free desktop resumption is still unverified. T3 itself
-currently owns a caffeinate -i assertion; no additional persistent keep-awake
-process or wake service was installed. Pro SSH became reachable again; its
-unrelated VS Code settings edits must be preserved during reconciliation.
-
-Source: https://tailscale.com/blog/wake-on-lan-tailscale-upsnap . Apple's
-Wake for network access setting alone is not evidence that Tailscale/T3 can
-wake this Mac from another city.
-
-Studio daemon status was verified Running/Online at 100.95.1.50 through
+Tailscale: Studio has two Tailscale identities on the same Mac. The canonical
+`studio` (100.95.1.50) is the root system daemon and must stay connected.
+`sudo /usr/bin/python3 ~/.config/mac-setup/studio-worker-setup.py` sets
+KeepAlive with 10-second throttling on that daemon, enables its launchd label
+before bootstrap, and preserves sleep=0 and autorestart=1; no polling job is
+added. The duplicate GUI client `mac-studio` (100.122.117.87) must stay
+stopped: its network extension has reconnected on its own before and broke
+`ssh studio`. If that happens, recover through `studio-ip`/`studio-lan` or the
+GUI IP, quit the app and run `tailscale down --accept-risk=lose-ssh` against
+the GUI client. Deleting the `mac-studio` node in the admin console is left to
+Fausto; `mac-reach` warns when it is online. Check the daemon with
 `/Applications/Tailscale.app/Contents/MacOS/Tailscale --socket=/var/run/tailscaled.socket status --json`.
-The default GUI client correctly reports its duplicate identity Stopped and
-is not the worker's daemon. The CLI warned of client 1.104.4 versus daemon
-1.102.3; this was a read-only status check, not a compatibility validation.
 
-### Peekaboo retirement (2026-11-19)
+SSH: shared config pins canonical Studio trust with HostKeyAlias and defines
+`NAME-ts`, `NAME-ip` and `NAME-lan` (`NAME.local`) aliases for every Mac. Cross-Mac
+LAN routes are only verified when the Macs share a network. Pro and Studio
+advertise the same login public key; separating them needs a deliberate
+rotation, not deletion of a working authorization.
 
-Manual Mac sync removes the Peekaboo app, CLI and login agents and drops the
-`pro-desktop` and `studio-desktop` Codex MCP entries. Start a fresh Codex
-session to refresh the tool list.
-
-Removed the Studio computer-use Codex plugin with `codex plugin remove`,
-removed its helper bundle and stale compatibility-adapter bytecode, and
-unregistered the bundle from Launch Services. No helper processes remain.
-The plugin's disabled entries remain explicit. Studio then had
-`features.computer_use=false` (re-enabled for all Macs on 2026-11-24); apply also
-removes the obsolete helper notify hook. Use
-`python3 ~/.config/sync/codex-technical.py set-feature computer_use off`.
-Other Macs' feature settings and credentials are preserved. The six technical
-configuration tests and full 44-test sync suite passed.
-
-Personal `~/.codex/AGENTS.md` was reduced from 3,489 to 377 words (25,767 to
-3,013 bytes). It states CLI/app-MCP-first selection, desktop fallback only,
-concise working preferences and stable lookup locations. Detailed current
-Mac rules moved to Machine operating reference; previous validation history
-remains in this manual and Git. Agent Contract now requires relevant sections
-rather than loading the entire manual. This changes personal instructions,
-not T3's provider/system instructions or its tool schemas.
-
-### Three-Mac reachability (2026-11-20)
-
-Verified from each Mac with `ssh -o BatchMode=yes HOST true`: `studio`, `air`
-and `pro` (and their `-ts` forms) all reach each other over Tailscale. Air was
-31 dotfile commits behind, so it lacked `studio-ts`/`studio-lan`; it was
-fast-forwarded and its uncommitted `alias c code` kept. `*-lan` succeeded only
-on the local Mac because the three were on different networks; cross-Mac LAN
-remains untested. All three T3 servers listen on port 3773 and are reachable
-through Tailscale. Studio's T3 had no linked Air/Pro environments; pairing and
-route lists (Tailscale, LAN, T3 Connect, SSH) need the T3 UI on each Mac.
-
-### T3 environment routes (2026-11-24)
-
-Studio's T3 reaches Pro and Air through SSH routes (`pro`, `air` aliases over
-Tailscale; T3 tunnels to the remote 127.0.0.1:3773) with T3 Connect as
-fallback. Pro's university network blocks T3 Connect's Cloudflare tunnel (TLS
-handshake to the edge fails), so SSH/Tailscale is the dependable route. An SSH
-route fails with `ServerOwnsDatabaseError` when the remote T3 app predates its
-on-disk update; quit and reopen T3 on that Mac. Auto-found LAN/Tailscale HTTP
-routes stayed unused; route order cannot be dragged. Pro's and Air's own
-environment lists still need the same SSH routes added in their T3 UI.
-
-### T3 Code retirement (2026-11-26)
-
-T3 Code (Nightly) is retired on all Macs and replaced by the Claude Code desktop
-app (Code tab), which uses the same rules and personal skills; the Codex CLI
-stays installed. `mac-sync` removes the app through `retired-apps.tsv`, and its
-interface-preference profile and firewall exception are gone. `~/.t3`
-(conversations, credentials, worktrees) is left on each Mac for manual deletion
-after checking `git worktree list` for unpushed work.
-
-### Peekaboo removal (2026-11-27)
-
-Peekaboo is retired again on all Macs; the Claude desktop app's built-in
-computer use replaces it for desktop UI. `retired-apps.tsv` makes `mac-sync`
-boot out the `com.fausto.studio-desktop` login item (it only reopened
-Peekaboo.app), stop the app and agents' `peekaboo mcp` servers, delete the CLI
-and `~/.local/share/peekaboo`, move the app to the Trash, and move
-`~/.peekaboo` and its Library data to a `mac-sync-peekaboo.*` Trash folder. The `peekaboo` MCP
-is in `remove_mcp_servers`, so `codex-technical.py apply` drops it from Codex
-and Claude Code's user scope. Restart open agent sessions to refresh tools.
-
-### Studio duplicate Tailscale recurrence and route fallbacks (2026-11-27)
-
-Studio's GUI Tailscale.app (running since 2026-11-16 with
-`TailscaleStartOnLogin = 0`) had its network extension reconnect at 14:30
-today as `mac-studio`; `ssh studio` and T3's Tailscale/SSH routes then timed
-out while T3 Connect still worked. Recovered through 100.122.117.87, quit the
-app, and set the GUI client to stopped over the canonical route
-(`tailscale down --accept-risk=lose-ssh`). A logout of the GUI identity was
-not performed; deleting `mac-studio` in the admin console is left to Fausto.
-Added `NAME-ip` SSH aliases and the read-only `mac-reach` probe.
-Separately, Air's T3 SSH launcher was looping: it downloads the 184 MB
-runtime with `curl --max-time 240` and Air's link manages about 97 MB in that
-time. Install the matching runtime on Air manually after desktop T3 updates.
-
-### T3 settings and connections across Macs (2026-11-27)
-
-Pro's T3 setup became the shared profile: the reviewed server and desktop
-keys joined `t3ClientSettings`, whose key set already covered every
-non-default value on Pro. Keybindings stayed untracked because Pro's 92
-bindings were T3's defaults (Air's fresh file differed only in a newer
-`thread.jump` condition). Connections are seeded through T3's legacy
-`saved-environments.json` import rather than the encrypted catalog; this
-relies on T3 keeping that migration path. No tokens, pairing codes or
-keychain items were moved.
-
-Rollout: Air and Studio match the tracked values. Air imported SSH
-connections to Pro and Studio and paired over SSH (both tunnels up); Pro
-tunnels to Air and Studio. Studio keeps its 2026-11-26 catalog, whose
-outgoing routes were not live-checked: while Pro or Air holds an SSH session,
-the T3 server it launched owns Studio's T3 home, and Studio's desktop app
-waits at startup until that server stops (it relaunches when they reconnect).
-
-### Shared sidebar, Claude app connections and app lists (2026-11-27)
-
-Pro's Claude app excluded `~/Developer`, `~/Documents/LongTerm` and
-`~/Documents/ShortTerm` from Remote Control, so only its folderless sessions
-reached the other Macs' sidebars; the new Claude profile clears that list on
-every Mac. Studio had no SSH connections and Air only Pro's. The Peekaboo
-commit `c250b58` had emptied the Pro/Studio manifest; its extras were restored
-without Peekaboo and QGIS, and QGIS was added to `retired-apps.tsv`. The
-Codex desktop cask (`codex-app`) is discontinued upstream in favour of ChatGPT,
-which is already shared, so no Codex app entry was added.
-
-### T3 Code retired again (2026-11-28)
-
-Fausto stopped using T3 Code (Nightly). The Claude Code desktop app and its
-Remote Control replace it. `mac-sync` stops T3's service and removes the app on
-each Mac through `retired-apps.tsv`; its shared settings, connection seeding
-and firewall exception are gone. `~/.t3` stays on each Mac for manual deletion.
-
-### Herdr retirement (2026-12-04)
-
-Herdr is retired on all Macs at Fausto's request; Ghostty's native tabs and
-splits replace it with the same Cmd and Alt keys. Herdr's workspace keys
-(`Ctrl-h/l`), its `Ctrl-Space` layer, the Codex tab (`Cmd-g`), tab renaming
-(`Cmd-r`) and copy mode (`Cmd-Shift-u`) have no replacement; `Ctrl-h`/`Ctrl-l`
-return to backspace and clear-screen. `Cmd-j`/`Cmd-k` stay on Ghostty's
-defaults (scroll to selection, clear screen) because split focus already lives
-on `Alt-j/k`. `Cmd-a` now sends a plain Escape byte instead of a Kitty-protocol
-key event.
-
-`retired-apps.tsv` records the `herdr` formula. `mac-sync` leaves a Mac alone
-while any Herdr process runs, so live sessions are never ended by scheduled
-sync. After `herdr server stop`, the next sync removes the formula, the
-`sh.brew.herdr` login agent, `~/.config/herdr` runtime state and the startup log.
+Power and desktop: Studio keeps system sleep=0 and display sleep 0 with wake
+for network on and the screen lock off; the monitor may be turned off. A
+sleeping Studio cannot receive its own wake request, and no other always-on
+device exists at its location, so remote wake from true sleep is not
+available ([background](https://tailscale.com/blog/wake-on-lan-tailscale-upsnap)).
+FileVault stays on: after a reboot or power loss, the preboot unlock must
+happen before SSH works again. Do not disable encryption or enable automatic
+login to hide this. Fausto accepted an unlocked desktop and declined Apple
+Remote Desktop's lock screen and a VM; no screen curtain or lock bypass is
+installed. Screen Sharing over Tailscale (port 5900) works. Password-free
+desktop resumption after display sleep is unverified (macOS still reported
+`CGSSessionScreenIsLocked=true` in an earlier check).
