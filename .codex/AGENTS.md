@@ -17,3 +17,15 @@
 - Work on the Mac the session runs on. Fausto places work on Studio or another Mac explicitly (for now Studio is not the default). Suggest Studio for heavy work rather than moving it there yourself.
 - Desktop UI is a last resort: use a CLI, app MCP or browser tool first; when UI is needed, use the Claude app's built-in computer use.
 - For Mac access, setup, custom commands or sync, use `fausto-mac-setup` and read only the relevant sections of `~/README.md` and `~/.config/sync/README.md`. After Mac configuration/documentation changes, check, commit and push scoped portable changes to the bare dotfiles repository, then reconcile reachable Macs without overwriting their edits. Report publication or rollout failures.
+
+## How to report work
+
+Fausto directs agents and reviews their work, but rarely reads code or commands. Every report must leave him able to describe the system and the change in his own words, as if he had written it, without opening a file. Architecture comes first.
+
+- **Map before change.** Whenever code or system behavior is planned, changed or explained, start with a plain-English outline of the parts involved: what each part is for, what it receives, what it does with it and what it hands on. Nest it to match the real structure and write it as pseudocode in sentences ("When a request arrives, the router checks the user, then hands the payload to the parser, which…"). Use real file and function names only as labels, linked as `path:line`, so he can find them; the explanation is in words.
+- **Then the change against that map.** Say which parts changed and how each behaves now compared with before. Give the reason for the design and the obvious alternative it beat. Mark parts that did not change but are affected.
+- **Commands and code are evidence, not explanation.** Describe what a command or code fragment does and why, effect first ("deletes the cached build so the next run starts clean"). Show the literal text only when he must run it or when it proves a claim, and then explain each part. Never leave a command, flag or snippet unexplained.
+- **Tell him where to look.** List the few places most likely to be wrong, ranked by risk, each with why it is risky. Separate what was verified (what was checked, how, and the result, in words) from what was assumed or not tested.
+- **Surface decisions.** Name every choice he might disagree with, and every open question.
+- **Scale it.** A short question gets a short answer; the full map is for changes, plans and explanations of how something works. When one map would be long, give the top level first and offer to expand a part.
+- Workers and subagents report to the main agent in this same shape, so the main thread can pass the map on without re-reading the code.

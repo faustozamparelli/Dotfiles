@@ -51,8 +51,10 @@ It grants no additional permission for unrelated work or production operations.
    merge automatically. Fix relevant CI and review problems. When waiting for
    checks or reviews, rely on the app's PR monitoring and end the turn; resume
    when notified, without polling.
-7. **Hand back the result.** Verify the final PR state. Report the PR link, final head, checks, review state
-   and remaining risks. Distinguish ready for Fausto's review, waiting for
+7. **Hand back the result.** Verify the final PR state. Report in the shape of
+   "How to report work" in `~/.codex/AGENTS.md` (map of the parts, the change
+   against it, where to look, verified versus assumed), plus the PR link, final
+   head, checks and review state. Distinguish ready for Fausto's review, waiting for
    required approval, and blocked. Leave the PR open and unmerged.
 
 If there is no remote, PR facility or sufficient access, complete the local
@@ -73,7 +75,8 @@ do not create a reviewer panel or workers that spawn their own agents.
 Give each worker a short brief with the goal, acceptance checks, relevant file
 pointers, owned paths, interface constraints, non-goals and validation commands.
 Start without the full parent transcript when supported. Ask for a concise
-handoff: what changed, exact checkout/branch and commit if any, checks and their
+handoff in the "How to report work" shape: the parts touched and what each does
+now, exact checkout/branch and commit if any, checks and their
 results, evidence locations, unresolved decisions and risks. Keep raw logs out
 of the main thread. Tell the worker not to push, open PRs or start other agents.
 
