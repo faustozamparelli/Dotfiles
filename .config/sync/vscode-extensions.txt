@@ -1,16 +1,9 @@
-# Editing, languages, and the current window customization.
-ms-python.python
-ms-python.vscode-pylance
-llvm-vs-code-extensions.vscode-clangd
-charliermarsh.ruff
-subframe7536.custom-ui-style
-# Notebook support installed during VS Code migration.
-ms-toolsai.jupyter
-# Keep the C/C++ debugger; duplicate IntelliSense is disabled in settings.
-ms-vscode.cpptools
-ms-vscode-remote.remote-containers
-ms-python.debugpy
+# VS Code is a reader: rendered Markdown, PDFs and agent-written code.
+# Syntax highlighting, Markdown preview and Git diffs are built in.
+# The local Markdown wrap extension is installed by install-vscode-local.py.
 
-# PDF viewer follows the VS Code theme.
+# PDF viewer that follows the VS Code theme.
 hcui91.pdf-preview-dark
+
+# Open a checkout on another Mac (for example Studio) without cloning it here.
 ms-vscode-remote.remote-ssh

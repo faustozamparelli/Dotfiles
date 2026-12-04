@@ -737,26 +737,25 @@ The bare dotfiles repository tracks only
 `mac-sync` installs missing listed extensions on each Mac. Extension binaries,
 credentials, workspace storage, logs, and caches stay local.
 
-The extension list retains Python, Pylance, clangd, Ruff, and the
-current Custom UI Style window customization, plus Jupyter for notebooks and
-Microsoft C/C++ for its debugger. Microsoft IntelliSense is disabled because
-clangd owns C/C++ analysis. Python Debugger and Dev Containers are explicitly
-tracked; `vscode-disabled-extensions.txt` removes the optional Python
-Environments extension after installation. Built-in AI is disabled,
-and Python uses the existing interpreter workflow instead of the experimental
-environments integration. Open a project folder with `code path/to/project`;
-avoid opening the entire home or iCloud directory as a workspace.
+VS Code is a reader (2026-12-04): Fausto reads Markdown, PDFs and
+agent-written code there, and agents write and run the code. The shared list
+keeps only the PDF viewer and Remote - SSH (to open a checkout on Studio without
+cloning it). `vscode-disabled-extensions.txt` uninstalls the former Python,
+Pylance, Ruff, Jupyter, Colab, clangd, C/C++ and Dev Containers extensions on
+every Mac; to bring one back, move its line to `vscode-extensions.txt`. AI
+features, telemetry, experiments and Git autofetch are off. Syntax highlighting,
+Markdown preview, notebook viewing (`.ipynb` outputs) and Git diffs are built in.
+Open a project folder with `code path/to/project`; avoid opening the entire home
+or iCloud directory as a workspace.
 
 Generated directories and virtual environments are excluded from file watching
 and search. Git discovery is limited to open editors without parent repository
-scanning. Python reports diagnostics on open files with library indexing off.
-clangd runs at most two workers without background project indexing; this
-reduces cross-file symbol search until those files are opened. Formatting,
-completion, and the restored keybindings remain available.
+scanning.
 
 Markdown files (`.md` and `.markdown`) open as the built-in rendered preview
-from Explorer. Use **View: Reopen Editor With... → Text Editor** to edit the
-source. Git diffs keep the source text. The tracked CSS-only local extension
+from Explorer, and Finder opens `.md` files in VS Code
+(`~/.config/mac-setup/default-apps.sh`, run by `mac-sync`). Use **View: Reopen
+Editor With... → Text Editor** to edit the source. Git diffs keep the source text. The tracked CSS-only local extension
 `fausto.markdown-preview-wrap` makes preview code blocks, long tokens and tables
 wrap as the pane narrows or window zoom increases. Its source lives under
 `~/.config/sync/vscode-markdown-preview-wrap`; `install-vscode-local.py`
@@ -770,10 +769,10 @@ The Fish login terminal uses the existing prompt, aliases and toolchain PATH;
 Herdr only starts automatically in Ghostty, so it does not nest inside VS Code.
 Terminal splits inherit the current directory and persistent sessions are
 explicitly enabled. VS Code uses standard editing motions without Vim emulation.
-Python defaults to the project `.venv` for newly opened workspaces; an already
-selected interpreter must be changed with **Python: Select Interpreter**.
+Run Python through the project's `.venv` (`uv run …` or `sv`) in the terminal.
 
-VS Code's clangd uses the `amsc-clangd.sh` bridge. Open
+The clangd and Dev Containers notes below apply only if those extensions are
+reinstalled for hands-on AMSC work. VS Code's clangd uses the `amsc-clangd.sh` bridge. Open
 `~/shared-folder` or one of its project subdirectories in its own VS Code
 window. For these folders the bridge runs Linux clangd in the running AMSC
 container, maps file paths, loads GCC 11.2 and queries its system headers.
@@ -852,7 +851,7 @@ The terminal tools do not each need their own editor extension:
 | --- | --- |
 | Fish, Pure, zoxide, fzf | Fish terminal with the existing prompt and shell integration; Quick Open for editor files |
 | ripgrep, fd, eza, bat | Search, Explorer and source editors |
-| uv, Ruff, Python, Jupyter | Tracked Python/Ruff/Jupyter extensions and manually invoked uv tasks |
+| uv, Ruff, Python, Jupyter | Run in the terminal or by agents; VS Code only displays files and notebooks |
 | Git, delta, gh | Built-in source control and visual diffs; keep `gh` for GitHub operations |
 | just | Invoke project recipes in the terminal or define an explicit project task |
 | btop | Keep system monitoring in the terminal |

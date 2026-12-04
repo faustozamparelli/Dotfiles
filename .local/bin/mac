@@ -13,7 +13,46 @@ import sys
 HOME = Path.home()
 BIN = HOME / '.local/bin'
 ENV = dict(os.environ, PATH='/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin')
-HELP = '''Usage: mac status | sync | save | update
+GUIDE = '''What to run, and when
+
+Leave a Mac working
+  awake start [3h30m]  Lid closed or away; Claude keeps working (battery or AC).
+  remote start [12h]   Same, plus Tailscale for SSH/Screen Sharing (AC only).
+  awake status | stop  Check or end it (remote status | stop likewise).
+
+Work on Studio from here
+  Claude app: New session -> pick the "studio" SSH connection.
+  mac-reach studio     Which route to Studio answers right now.
+  ssh studio           Shell on Studio (Tailscale must be on here).
+  open vnc://studio.tailed8082.ts.net   See Studio's screen.
+
+Read what an agent made
+  code .               Open a folder in VS Code; Markdown opens rendered.
+  gh pr view --web     Open the current branch's PR in the browser.
+  gh pr checkout N     Get PR N's branch locally to read or run it.
+  git worktree list    Find a Claude session's worktree in this repo.
+  z NAME / zi          Jump to a folder you visited before.
+  rg TEXT / fd NAME    Search inside files / find files by name.
+
+Keep the Macs in step
+  mac sync             After a change on another Mac: pull and apply.
+  mac save             After changing settings here: commit and push.
+  mac status           Something looks wrong: read-only report.
+  mac update           Install app/tool updates now, not at the daily pass.
+  mac-app NAME | mac-app remove NAME     App on every Mac, or retire it.
+  helium-extension add|remove ID         Browser extension on every Mac.
+
+Housekeeping
+  btop                 What is using CPU and memory.
+  mo clean             Free disk space (asks before deleting).
+  tldr CMD             Short examples for any command.
+
+Full guide: ~/README.md (open it with: code ~/README.md)
+'''
+
+HELP = '''Usage: mac help | status | sync | save | update
+
+  help    What to run, and when (awake, Studio, reading agent work, sync).
 
   status  Inspect automatic jobs, update results and extension sync (read-only).
   sync    Pull clean dotfiles, apply setup, exchange shortcuts and extensions.
@@ -75,9 +114,12 @@ def status():
 
 
 def main():
-    if len(sys.argv) != 2 or sys.argv[1] in ('-h', '--help', 'help'):
+    if len(sys.argv) == 2 and sys.argv[1] == 'help':
+        print(GUIDE, end='')
+        return 0
+    if len(sys.argv) != 2 or sys.argv[1] in ('-h', '--help'):
         print(HELP)
-        return 0 if len(sys.argv) == 1 or sys.argv[1] in ('-h', '--help', 'help') else 2
+        return 0 if len(sys.argv) == 1 or sys.argv[1] in ('-h', '--help') else 2
     action = sys.argv[1]
     if action == 'status':
         return status()

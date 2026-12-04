@@ -1,12 +1,30 @@
 {
-  "workbench.editor.limit.enabled": false,
-  "workbench.editor.enablePreview": false,
-  "workbench.editor.showTabs": "multiple",
+  // Reader profile: VS Code stays open to read Markdown, PDFs and agent-written
+  // code. No language servers, AI features or background Git activity.
+
+  // Window and tabs
   "window.autoDetectColorScheme": true,
   "window.openFoldersInNewWindow": "off",
   "window.openFilesInNewWindow": "off",
-  "workbench.preferredDarkColorTheme": "Dark Modern",
+  "window.titleBarStyle": "native",
+  "window.customTitleBarVisibility": "never",
+  "window.commandCenter": false,
+  "window.zoomLevel": 2,
+  "window.zoomPerWindow": true,
+  "workbench.startupEditor": "none",
+  "workbench.editor.limit.enabled": false,
+  "workbench.editor.enablePreview": false,
+  "workbench.editor.enablePreviewFromQuickOpen": false,
+  "workbench.editor.showTabs": "multiple",
+  "workbench.browser.showInTitleBar": false,
+  "workbench.layoutControl.enabled": false,
+  "workbench.tips.enabled": false,
+  "workbench.iconTheme": "vscode-modern-icons",
+
+  // Theme
   "workbench.colorTheme": "Dark Modern",
+  "workbench.preferredDarkColorTheme": "Dark Modern",
+  "workbench.preferredLightColorTheme": "Monokai Dimmed",
   "workbench.colorCustomizations": {
     "[Dark Modern]": {
       "editor.background": "#000000",
@@ -69,21 +87,9 @@
       "variables": "#182431"
     }
   },
-  "window.titleBarStyle": "native",
-  "window.customTitleBarVisibility": "never",
-  "custom-ui-style.electron": {
-    "frame": false,
-    "transparent": true
-  },
-  "custom-ui-style.stylesheet": {
-    "#workbench\\.parts\\.titlebar": {
-      "display": "none !important"
-    }
-  },
-  "window.zoomLevel": 2,
-  "window.zoomPerWindow": true,
-  "workbench.startupEditor": "none",
-  // Explorer opens rendered Markdown; Git diffs retain source text.
+
+  // Explorer opens rendered Markdown and PDFs; Git diffs keep the source text.
+  // Edit a source with View: Reopen Editor With... -> Text Editor.
   "workbench.editorAssociations": {
     "*.md": "vscode.markdown.preview.editor",
     "*.markdown": "vscode.markdown.preview.editor",
@@ -94,29 +100,33 @@
     "*.md": "default",
     "*.markdown": "default"
   },
+  "pdfPreviewDark.colorScheme": "vscodeTheme",
+
+  // Reading code
   "editor.fontFamily": "SF Mono",
   "editor.fontSize": 15,
   "editor.fontLigatures": false,
-  "editor.lineNumbers": "relative",
-  "editor.cursorSurroundingLines": 6,
-  "editor.renderWhitespace": "boundary",
-  "editor.renderControlCharacters": true,
+  "editor.lineNumbers": "on",
   "editor.wordWrap": "on",
-  "editor.tabSize": 2,
-  "editor.insertSpaces": true,
-  "editor.detectIndentation": true,
   "editor.minimap.enabled": false,
   "editor.stickyScroll.enabled": false,
-  "python.useEnvironmentsExtension": false,
-  "python.experiments.enabled": false,
-  "git.autofetch": true,
-  "extensions.ignoreRecommendations": true,
-  "editor.largeFileOptimizations": true,
   "editor.cursorBlinking": "solid",
-  "terminal.integrated.cursorBlinking": false,
-  "custom-ui-style.webview.enable": false,
-  "custom-ui-style.extensions.enable": false,
-  "custom-ui-style.external.loadStrategy": "disable",
+  "editor.accessibilitySupport": "off",
+  "editor.largeFileOptimizations": true,
+  "files.autoSave": "afterDelay",
+
+  // Reviewing changes: decorations and diffs, but no background fetch,
+  // and committing stays with the agents and the terminal.
+  "git.autofetch": false,
+  "git.autoRepositoryDetection": "openEditors",
+  "git.openRepositoryInParentFolders": "never",
+  "git.repositoryScanMaxDepth": 0,
+  "scm.alwaysShowRepositories": true,
+  "scm.diffDecorations": "all",
+  "diffEditor.renderSideBySide": true,
+  "explorer.autoReveal": true,
+
+  // Keep file watching and search away from generated trees.
   "files.watcherExclude": {
     "**/.git/objects/**": true,
     "**/.git/subtree-cache/**": true,
@@ -145,37 +155,21 @@
     "**/dist": true,
     "**/target": true
   },
-  "git.autoRepositoryDetection": "openEditors",
-  "git.openRepositoryInParentFolders": "never",
-  "git.repositoryScanMaxDepth": 0,
-  "python.analysis.diagnosticMode": "openFilesOnly",
-  "python.analysis.indexing": false,
-  // Keep the Microsoft debugger; clangd owns C/C++ language analysis.
-  "C_Cpp.intelliSenseEngine": "disabled",
-  "clangd.path": "/opt/homebrew/opt/llvm/bin/clangd",
-  "explorer.autoReveal": true,
-  "explorer.decorations.badges": true,
-  "git.autorefresh": true,
-  "scm.alwaysShowRepositories": true,
-  "git.decorations.enabled": true,
-  "scm.diffDecorations": "all",
-  "diffEditor.renderSideBySide": true,
+
+  // Terminal (Ghostty is the main one; this is for quick commands)
   "terminal.integrated.defaultProfile.osx": "fish",
-  "terminal.integrated.defaultLocation": "editor",
-  "terminal.integrated.splitCwd": "inherited",
-  "terminal.integrated.enablePersistentSessions": true,
-  "terminal.integrated.shellIntegration.enabled": true,
   "terminal.integrated.profiles.osx": {
     "fish": {
       "path": "/opt/homebrew/bin/fish",
-      "args": [
-        "--login"
-      ]
+      "args": ["--login"]
     }
   },
+  "terminal.integrated.defaultLocation": "editor",
+  "terminal.integrated.splitCwd": "inherited",
   "terminal.integrated.fontFamily": "SF Mono",
   "terminal.integrated.fontSize": 15,
   "terminal.integrated.cursorStyle": "line",
+  "terminal.integrated.cursorBlinking": false,
   "terminal.integrated.macOptionIsMeta": true,
   "terminal.integrated.commandsToSkipShell": [
     "workbench.view.explorer",
@@ -184,34 +178,12 @@
     "workbench.action.terminal.focus",
     "workbench.action.openPreviousRecentlyUsedEditorInGroup"
   ],
-  "terminal.integrated.scrollback": 10000,
-  "ruff.configurationPreference": "filesystemFirst",
-  "python.analysis.typeCheckingMode": "basic",
-  "python.testing.autoTestDiscoverOnSaveEnabled": false,
-  "[python]": {
-    "editor.defaultFormatter": "charliermarsh.ruff",
-    "editor.formatOnSave": true
-  },
-  "[c]": {
-    "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd",
-    "editor.formatOnSave": true
-  },
-  "[cpp]": {
-    "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd",
-    "editor.formatOnSave": true
-  },
-  "workbench.browser.showInTitleBar": false,
-  "workbench.layoutControl.enabled": false,
-  "window.commandCenter": false,
-  "workbench.editor.enablePreviewFromQuickOpen": false,
-  "workbench.iconTheme": "vscode-modern-icons",
-  "chat.permissions.default": "autoApprove",
-  "editor.accessibilitySupport": "off",
-  "chat.viewSessions.orientation": "stacked",
-  "chat.mcp.gallery.enabled": true,
-  "git.enableSmartCommit": true,
-  "git.postCommitCommand": "push",
-  "workbench.preferredLightColorTheme": "Light Modern",
-  "files.autoSave": "afterDelay",
-  "pdfPreviewDark.colorScheme": "vscodeTheme"
+
+  // No AI, telemetry, experiments or recommendations.
+  "chat.disableAIFeatures": true,
+  "workbench.settings.enableNaturalLanguageSearch": false,
+  "telemetry.telemetryLevel": "off",
+  "workbench.enableExperiments": false,
+  "extensions.ignoreRecommendations": true,
+  "workbench.statusBar.visible": false
 }

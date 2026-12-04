@@ -1,3 +1,6 @@
+# Extensions removed on every Mac by mac-sync. To bring one back, delete its
+# line here and add it to vscode-extensions.txt.
+
 # Optional environment manager; project environments are managed with uv.
 ms-python.vscode-python-envs
 
@@ -9,3 +12,22 @@ vscodevim.vim
 
 # Retired Codex extension.
 openai.chatgpt
+
+# Retired window customization.
+subframe7536.custom-ui-style
+
+# Reader setup (2026-12-04): agents write and run code, so VS Code no longer
+# runs language servers, notebook kernels or containers.
+ms-python.python
+ms-python.vscode-pylance
+ms-python.debugpy
+charliermarsh.ruff
+google.colab
+ms-toolsai.jupyter
+ms-toolsai.jupyter-renderers
+ms-toolsai.jupyter-keymap
+ms-toolsai.vscode-jupyter-cell-tags
+ms-toolsai.vscode-jupyter-slideshow
+llvm-vs-code-extensions.vscode-clangd
+ms-vscode.cpptools
+ms-vscode-remote.remote-containers

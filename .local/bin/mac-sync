@@ -1070,7 +1070,12 @@ if [[ -f "$vscode_disabled" && -n "$vscode_cli" ]]; then
     [[ -z "$extension" || "$extension" == \#* ]] && continue
     if grep -Fxiq "$extension" <<<"$installed_vscode_extensions"; then
       log "Removing optional VS Code extension $extension..."
-      "$vscode_cli" --uninstall-extension "$extension" || failed=1
+      if ! "$vscode_cli" --uninstall-extension "$extension"; then
+        # Removing an extension pack can already have removed its members.
+        if "$vscode_cli" --list-extensions </dev/null 2>/dev/null | grep -Fxiq "$extension"; then
+          failed=1
+        fi
+      fi
     fi
   done < "$vscode_disabled"
 fi
@@ -1081,6 +1086,7 @@ if [[ -f "$setup/retire-tailscale-power.sh" ]]; then
   bash "$setup/retire-tailscale-power.sh" || failed=1
 fi
 python3 "$HOME/.config/sync/install-vscode-local.py" || failed=1
+bash "$setup/default-apps.sh" || failed=1
 python3 "$setup/vscode-amsc.py" || failed=1
 
 # Retire the former generated file opener.
