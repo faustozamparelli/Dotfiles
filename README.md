@@ -18,15 +18,15 @@ explicit; an ordinary task gets acceptance checks without an automatic Goal.
 
 | Work | Tools and conventions |
 | --- | --- |
-| Coding agents | **Claude Code desktop app** (Code tab) with the shared rules (`~/.codex/AGENTS.md`) and skills (`~/.codex/skills`); select the project there. The Codex CLI remains installed. T3 Code was retired again on 2026-11-28. |
+| Coding agents | **Claude Code desktop app** (Code tab) with the shared rules (`~/.codex/AGENTS.md`) and skills (`~/.codex/skills`); select the project there. The **ChatGPT app** (with its Codex) reads the same rules, skills and MCP choices, so switching tools needs no transfer. The Codex CLI and T3 Code are retired. |
 | Reading and terminals | **VS Code** as a light reader (`code .`; Markdown and PDFs open rendered, Finder opens `.md` there); **Ghostty → fish**, with Ghostty's native tabs and splits (Herdr was retired on 2026-12-04). Terminal editor: `nano`. |
 | Search and Git | `rg`, `fd`, `bat`, `eza`, `fzf`, `z`/`zi` (zoxide), `git`, `gh`. |
 | Python/notebooks | `uv sync`, `uv run …`, Ruff/Pyright; JupyterLab with the project's `.venv` kernel (VS Code only displays notebooks). Jupytext pairing is opt-in; dependencies stay per-project. |
 | Course C/C++ | OrbStack's Linux `amsc` container; projects under `~/shared-folder`; `amsc` opens a shell in it. |
-| Pro engineering | QGIS, ParaView, Blender, SolidCraft, `openfoam2306`; setup/debugging in the detailed manual. |
+| Pro engineering | ParaView, Blender, `openfoam2306`; setup/debugging in the detailed manual. |
 | Math PDFs | `tectonic --keep-logs document.tex`; `pandoc document.md --pdf-engine=tectonic -o document.pdf`. First use downloads support files; `--only-cached` checks offline Tectonic compilation. |
 | Desktop/web | Karabiner, Hammerspoon, Raycast, Wispr Flow, Helium web apps. Sign-ins and privacy permissions stay local. |
-| Agent artifacts | Document/PDF/spreadsheet/presentation/visualization skills. Discover current callable tools; plugins/MCPs vary by Mac and app bridges. |
+| Agent tools | MCPs: Context7 everywhere; Playwright (pinned, drives Helium) on Pro and Studio only. Notion, Firecrawl and other connectors come from the Claude account: toggle them per session in the message box's **+ → Connectors**. Change a Mac's MCPs with `codex-technical.py set-mcp NAME on|off`. |
 
 ## Keep work running
 

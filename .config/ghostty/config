@@ -16,7 +16,9 @@ clipboard-paste-protection = false
 
 mouse-hide-while-typing = true
 # macOS specific features
-macos-titlebar-style = hidden
+# "tabs" draws the tab bar inside the title bar, in the terminal's colors;
+# it appears once a window has two or more tabs.
+macos-titlebar-style = tabs
 macos-window-buttons = hidden
 macos-option-as-alt = true 
 window-save-state = always

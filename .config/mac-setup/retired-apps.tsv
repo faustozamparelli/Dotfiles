@@ -3,3 +3,9 @@ cask	t3-code@nightly	T3 Code (Nightly)
 direct	peekaboo	Peekaboo
 cask	qgis	QGIS
 formula	herdr	Herdr
+cask	codex	Codex
+cask	tangency-labs/tap/solidcraft	SolidCraft
+formula	trash	trash
+formula	vtsls	vtsls
+formula	typescript	typescript
+formula	pyright	pyright

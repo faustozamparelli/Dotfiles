@@ -23,15 +23,11 @@ node
 pandoc
 pnpm
 python
-pyright
 ripgrep
 ruff
 tlrc
-trash
 tree
-typescript
 uv
-vtsls
 wget
 zoxide
 
