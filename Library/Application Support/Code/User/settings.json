@@ -22,9 +22,9 @@
   "workbench.iconTheme": "vscode-modern-icons",
 
   // Theme
-  "workbench.colorTheme": "Dark Modern",
-  "workbench.preferredDarkColorTheme": "Dark Modern",
-  "workbench.preferredLightColorTheme": "Monokai Dimmed",
+  "workbench.colorTheme": "Visual Studio Dark",
+  "workbench.preferredDarkColorTheme": "Visual Studio Dark",
+  "workbench.preferredLightColorTheme": "Visual Studio Light",
   "workbench.colorCustomizations": {
     "[Dark Modern]": {
       "editor.background": "#000000",
